@@ -84,8 +84,10 @@ module Datalink
         deadline = @recv_timeout && (monotonic + @recv_timeout)
         loop do
           if deadline
-            left = deadline - monotonic
-            ready = left.positive? && IO.select([@socket], nil, nil, left)
+            # Select even when no time is left: with 0 it polls once, so a
+            # timeout of 0 reads a frame that is already waiting.
+            left = [deadline - monotonic, 0].max
+            ready = IO.select([@socket], nil, nil, left)
             raise TimeoutError, "no frame within #{@recv_timeout}s" unless ready
           end
           data, addr = @socket.recvfrom(65_535)
