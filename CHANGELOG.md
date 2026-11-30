@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-11-30)
 
 ### Added
 - `CapturedFrame#packet_type` and `#outgoing?`. The Linux backend fills
