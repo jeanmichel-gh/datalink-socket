@@ -13,6 +13,11 @@
   later). On an older kernel, `recv` drops them itself. Without it, a
   program that forwards frames forwards the host's own traffic.
 
+### Fixed
+- The Linux backend's `recv` with a timeout of 0 now reads a frame that
+  is already waiting. It used to raise `TimeoutError` without looking,
+  because it selected only while time was left.
+
 ## 1.0.0 (2026-10-25)
 
 A full rewrite of the 2011 library into a modern, tested layer-2 toolkit.

@@ -88,4 +88,39 @@ class TestLinuxBackend < Minitest::Test
     assert_equal "out", f.bytes
     assert f.outgoing?
   end
+
+  # A stand-in that IO.select can wait on: a pipe, with one byte written
+  # for each queued frame, so the pipe is readable when a frame waits.
+  class SelectableRaw
+    def initialize(frames)
+      @frames = frames
+      @r, @w = IO.pipe
+      @w.write("x" * frames.size)
+    end
+
+    def to_io
+      @r
+    end
+
+    def recvfrom(_len)
+      @r.read(1)
+      @frames.shift
+    end
+  end
+
+  # A timeout of 0 polls once: a frame that is waiting is read. isis
+  # drains its other interfaces this way after the first frame of a turn.
+  def test_recv_with_a_timeout_of_0_reads_a_waiting_frame
+    b = Linux.new("eth0", recv_timeout: 0)
+    raw = SelectableRaw.new([["in".b, FakeRaw::Addr.new(sockaddr_ll(0))]])
+    b.__send__(:attach_for_test, raw, filter_outgoing: false)
+    assert_equal "in", b.recv.bytes
+  end
+
+  # With nothing waiting, a timeout of 0 raises at once and does not block.
+  def test_recv_with_a_timeout_of_0_and_nothing_waiting_times_out
+    b = Linux.new("eth0", recv_timeout: 0)
+    b.__send__(:attach_for_test, SelectableRaw.new([]), filter_outgoing: false)
+    assert_raises(Datalink::TimeoutError) { b.recv }
+  end
 end
