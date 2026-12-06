@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `ARP#to_capture` and `RARP#to_capture`: a packet's fields for a packet
+  capture, each with its offset in the frame, its length, its value and
+  its text, in the shape routescope's packet pane reads.
+  `Datalink::Capture.address_resolution` reads them from octets as they
+  came, so a packet with other lengths, an opcode not of its EtherType,
+  or cut short is shown with an error rather than refused.
+
 ## 1.1.0 (2026-11-30)
 
 ### Added
