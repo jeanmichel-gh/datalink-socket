@@ -43,6 +43,8 @@ lib/datalink/backends/     base, linux (AF_PACKET), bpf, loopback, pcap_file
 lib/datalink/arp.rb        ARP packets, request/reply
 lib/datalink/arp/resolver.rb  IP-to-MAC resolution over a live socket
 lib/datalink/rarp.rb       Reverse ARP
+lib/datalink/capture.rb    datalink-capture: ARP and RARP from tcpdump, as JSON lines;
+                           capture/fields.rb, to_capture's fields
 lib/datalink/spoof.rb      ARP spoofing primitives
 lib/datalink/masquerade.rb change and restore an interface MAC
 lib/datalink/attack/arp_poison.rb  bidirectional MITM

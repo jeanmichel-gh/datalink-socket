@@ -70,6 +70,7 @@ Datalink::EtherType    # EtherType constants and names
 Datalink::Socket       # live capture/inject facade over backends
 Datalink::ARP          # ARP packets, request/reply, Resolver
 Datalink::RARP         # Reverse ARP
+Datalink::Capture      # fields for a packet capture; datalink-capture (require "datalink/capture")
 Datalink::Spoof        # ARP spoofing primitives
 Datalink::Masquerade   # change/restore an interface MAC
 Datalink::Attack::ArpPoison  # bidirectional MITM
@@ -169,6 +170,40 @@ end
 Datalink::Socket.open("out.pcap", backend: :pcap_file, mode: :read) do |r|
   r.each_frame { |f| puts f }
 end
+```
+
+## Dissect ARP and RARP for a packet capture
+
+`to_capture` gives a packet's fields, each with its offset in the frame,
+its length, its value and its text, for a packet pane such as
+routescope's:
+
+```ruby
+arp.to_capture(14)   # => { name: "ARP", offset: 14, length: 28, show: "Request who-has ...", children: [...] }
+```
+
+`datalink-capture` runs tcpdump on ARP and RARP, untagged or under one
+or two VLAN tags, and prints one JSON line per packet, Ethernet (with
+VLAN tags) or Linux cooked capture below it. On `any` it asks tcpdump for
+Linux cooked capture v1, where tcpdump takes no `vlan` keyword; there
+tcpdump keeps what is not IP, so a frame a raw socket sends tagged is
+seen too, and the helper drops what is not ARP or RARP:
+
+```sh
+sudo ruby -Ilib exe/datalink-capture -i eth0          # live
+ruby -Ilib exe/datalink-capture -r capture.pcap       # a file, - for stdin
+```
+
+```json
+{"capture": {"interface": "eth0", "file": null, "link": "ethernet", "filter": "arp or rarp or (vlan and (arp or rarp or (vlan and (arp or rarp))))", "unit": "frame"}}
+{"packet": {"seq": 1, "time": "...", "length": 42, "hex": "...", "summary": "ARP, Request who-has 172.17.0.1 tell 172.17.0.5", "fields": [...], "errors": []}}
+```
+
+Its image is the Dockerfile's `capture` target:
+
+```sh
+docker build --target capture -t datalink-capture .
+docker run --rm --network container:ROUTER --cap-add NET_RAW datalink-capture -i eth0
 ```
 
 ## Offensive tooling

@@ -5,6 +5,7 @@ require "datalink/error"
 require "datalink/mac"
 require "datalink/ether_type"
 require "datalink/frame"
+require "datalink/capture/fields"
 
 module Datalink
   # An ARP packet (RFC 826) for IPv4-over-Ethernet, the common case.
@@ -128,6 +129,13 @@ module Datalink
 
     def to_shex
       encode.unpack1("H*")
+    end
+
+    # This packet's fields for a packet capture, each with its offset from
+    # +offset+, where the packet starts in the frame (Capture, routescope
+    # docs/design/arp-capture.md).
+    def to_capture(offset = 0)
+      Capture.address_resolution(encode, offset, EtherType::ARP)[:field]
     end
 
     class << self

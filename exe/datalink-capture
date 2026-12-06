@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# ARP and RARP packets captured and dissected, one JSON line each
+# (lib/datalink/capture.rb, routescope docs/design/arp-capture.md).
+#
+#   datalink-capture [-i IFACE] [-r FILE] [-f FILTER] [-c N]
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "datalink/capture"
+
+exit Datalink::Capture.run(ARGV)
