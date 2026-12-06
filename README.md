@@ -182,9 +182,11 @@ routescope's:
 arp.to_capture(14)   # => { name: "ARP", offset: 14, length: 28, show: "Request who-has ...", children: [...] }
 ```
 
-`datalink-capture` runs tcpdump with `arp or rarp` and prints one JSON
-line per packet, Ethernet (with VLAN tags) or Linux cooked capture
-below it:
+`datalink-capture` runs tcpdump on ARP and RARP, untagged or under one
+or two VLAN tags, and prints one JSON line per packet, Ethernet (with
+VLAN tags) or Linux cooked capture below it. On `any` it asks tcpdump for
+Linux cooked capture v1, where tcpdump takes no `vlan` keyword, and
+filters on `arp or rarp`, which keeps tagged frames there:
 
 ```sh
 sudo ruby -Ilib exe/datalink-capture -i eth0          # live
@@ -192,7 +194,7 @@ ruby -Ilib exe/datalink-capture -r capture.pcap       # a file, - for stdin
 ```
 
 ```json
-{"capture": {"interface": "eth0", "file": null, "link": "ethernet", "filter": "arp or rarp", "unit": "frame"}}
+{"capture": {"interface": "eth0", "file": null, "link": "ethernet", "filter": "arp or rarp or (vlan and (arp or rarp or (vlan and (arp or rarp))))", "unit": "frame"}}
 {"packet": {"seq": 1, "time": "...", "length": 42, "hex": "...", "summary": "ARP, Request who-has 172.17.0.1 tell 172.17.0.5", "fields": [...], "errors": []}}
 ```
 

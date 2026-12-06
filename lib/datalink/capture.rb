@@ -21,7 +21,16 @@ module Datalink
   #
   # Not loaded by datalink.rb: a program on the library has no use for it.
   module Capture
-    FILTER = "arp or rarp"
+    # ARP and RARP, untagged, under one VLAN tag, or under two (QinQ). A
+    # filter of "arp or rarp" alone reads the EtherType at offset 12, so it
+    # drops every tagged frame; "vlan" moves the offset past a tag.
+    FILTER = "arp or rarp or (vlan and (arp or rarp or (vlan and (arp or rarp))))"
+    # On "any", Linux cooked capture v1, which tcpdump 4.99 refuses "vlan"
+    # on ("no VLAN support for Linux cooked v1"). There the kernel matches
+    # the packet before libpcap puts its tag back, so "arp or rarp" keeps
+    # tagged frames too: measured, an ARP sent on eth0.100 comes once from
+    # eth0.100 untagged and once from eth0 with its tag.
+    FILTER_ANY = "arp or rarp"
 
     # pcap link types: Ethernet, and Linux cooked capture (tcpdump -i any).
     LINKS = { 1 => "ethernet", 113 => "sll" }.freeze
@@ -32,14 +41,15 @@ module Datalink
     # image as IMAGE capture -i IFACE.
     def run(argv, out: $stdout)
       argv = argv.drop(1) if argv.first == "capture"
-      opts = { interface: "eth0", filter: FILTER, count: nil, file: nil }
+      opts = { interface: "eth0", filter: nil, count: nil, file: nil }
       OptionParser.new do |o|
         o.banner = "usage: datalink-capture [-i IFACE] [-r FILE] [-f FILTER] [-c N]"
         o.on("-i", "--interface IFACE", "where tcpdump captures, eth0 by default") { opts[:interface] = _1 }
         o.on("-r", "--read FILE", "a pcap file, - for stdin, in place of tcpdump") { opts[:file] = _1 }
-        o.on("-f", "--filter EXPR", "tcpdump's filter, \"#{FILTER}\" by default") { opts[:filter] = _1 }
+        o.on("-f", "--filter EXPR", "tcpdump's filter; by default ARP and RARP, tagged or not") { opts[:filter] = _1 }
         o.on("-c", "--count N", Integer, "stop after N packets") { opts[:count] = _1 }
       end.parse!(argv)
+      opts[:filter] ||= filter(opts[:interface])
       out.sync = true if out.respond_to?(:sync=)
       io, pid = source(opts)
       # The capture line comes once tcpdump's pcap header is read, so once
@@ -71,12 +81,21 @@ module Datalink
       return [File.open(opts[:file], "rb"), nil] if opts[:file]
 
       r, w = IO.pipe
-      pid = Process.spawn("tcpdump", "-U", "-n", "-s", "0", "-w", "-", "-i", opts[:interface], *opts[:filter].split,
-                          out: w, err: File::NULL)
+      pid = Process.spawn(*tcpdump(opts), out: w, err: File::NULL)
       w.close
       [r, pid]
     rescue Errno::ENOENT
       raise ArgumentError, "tcpdump is not installed here"
+    end
+
+    # The default filter on +interface+.
+    def filter(interface) = interface == "any" ? FILTER_ANY : FILTER
+
+    # tcpdump's command. On "any" it takes Linux cooked capture v1: tcpdump
+    # 4.99 with libpcap 1.10 writes v2 there (link type 276) unless told.
+    def tcpdump(opts)
+      link = opts[:interface] == "any" ? ["-y", "LINUX_SLL"] : []
+      ["tcpdump", "-U", "-n", "-s", "0", *link, "-w", "-", "-i", opts[:interface], *opts[:filter].split]
     end
 
     # The classic pcap format, as tcpdump -w writes it, read one record at
@@ -193,7 +212,18 @@ module Datalink
         kids = [f("packet type", 0, 2, u16(0)), f("link type", 2, 2, u16(2)), f("address length", 4, 2, u16(4)),
                 f("address", 6, 8, hex(6, 8)), f("protocol", 14, 2, u16(14), format("0x%04x %s", u16(14), EtherType.name(u16(14))))]
         @fields << f("Linux cooked capture", 0, 16, nil, nil, children: kids)
-        [u16(14), 16]
+        # On "any", libpcap puts a frame's VLAN tag back after the protocol
+        # field: 0x8100, then the tag's TCI and the EtherType inside.
+        type = u16(14)
+        off = 16
+        while [EtherType::VLAN, EtherType::QINQ].include?(type) && off + 4 <= @b.bytesize
+          type = u16(off + 2)
+          @fields << f("VLAN", off, 4, nil, "VLAN #{u16(off) & 0x0fff}",
+                       children: [f("tag control", off, 2, u16(off), "VLAN #{u16(off) & 0x0fff}, priority #{u16(off) >> 13}"),
+                                  f("ethertype", off + 2, 2, type, format("0x%04x %s", type, EtherType.name(type)))])
+          off += 4
+        end
+        [type, off]
       end
 
       def resolution(type, off)

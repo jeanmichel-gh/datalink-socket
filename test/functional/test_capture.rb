@@ -5,6 +5,7 @@ require "datalink/capture"
 require "datalink/backends/pcap_file"
 require "stringio"
 require "tmpdir"
+require "open3"
 
 # datalink-capture on pcap files: the JSON lines routescope reads
 # (routescope docs/design/arp-capture.md). No privileges: no tcpdump.
@@ -28,7 +29,7 @@ class TestCapture < Minitest::Test
       w.close
       status, out = lines(path)
       assert_equal 0, status
-      assert_equal({ "interface" => nil, "file" => path, "link" => "ethernet", "filter" => "arp or rarp",
+      assert_equal({ "interface" => nil, "file" => path, "link" => "ethernet", "filter" => Capture::FILTER,
                      "unit" => "frame" }, out.first["capture"])
       out.drop(1).map { _1["packet"] }
     end
@@ -101,6 +102,78 @@ class TestCapture < Minitest::Test
       assert_equal %w[Linux\ cooked\ capture ARP], got["fields"].map { _1["name"] }
       assert_equal 16, got["fields"][1]["offset"]
       assert_equal "ARP, Reply 10.0.12.2 is-at #{B}", got["summary"]
+    end
+  end
+
+  # The filter as tcpdump runs it: reading a pcap with -r skips tcpdump,
+  # so these frames go through tcpdump first. ARP and RARP untagged, under
+  # one VLAN tag and under two (QinQ) are kept; IPv4, tagged or not, is
+  # not. Skipped where tcpdump is not installed.
+  def test_tcpdump_keeps_tagged_frames
+    tcpdump = ENV["PATH"].split(":").map { File.join(_1, "tcpdump") }.find { File.executable?(_1) }
+    tcpdump ||= ["/usr/sbin/tcpdump", "/usr/bin/tcpdump"].find { File.executable?(_1) }
+    skip "tcpdump is not installed" unless tcpdump
+
+    arp = ARP.new_request(sender_mac: A, sender_ip: "10.0.12.1", target_ip: "10.0.12.2")
+    rarp = RARP.new_request(sender_mac: A, target_mac: A)
+    tag = ->(f, outer) { f[0, 12] + [0x88a8, outer].pack("nn") + f[12..] }
+    frames = [
+      arp.to_frame.encode, rarp.to_frame.encode,
+      Frame.new(dst: MAC.broadcast, src: A, ether_type: EtherType::ARP, vlan_id: 100, payload: arp).encode,
+      Frame.new(dst: MAC.broadcast, src: A, ether_type: EtherType::RARP, vlan_id: 100, payload: rarp).encode,
+      tag.(Frame.new(dst: MAC.broadcast, src: A, ether_type: EtherType::ARP, vlan_id: 200, payload: arp).encode, 10),
+      tag.(Frame.new(dst: MAC.broadcast, src: A, ether_type: EtherType::RARP, vlan_id: 200, payload: rarp).encode, 10),
+      Frame.new(dst: B, src: A, ether_type: EtherType::IPV4, payload: "\x45".b * 20).encode,
+      Frame.new(dst: B, src: A, ether_type: EtherType::IPV4, vlan_id: 100, payload: "\x45".b * 20).encode
+    ]
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "tagged.pcap")
+      w = Backends::PcapFile.new(path, mode: :write).open
+      frames.each { w.send(_1) }
+      w.close
+      # stdin and stdout: some hosts' AppArmor keeps tcpdump from files.
+      kept, err, status = Open3.capture3(tcpdump, "-r", "-", "-w", "-", *Capture::FILTER.split,
+                                         stdin_data: File.binread(path), binmode: true)
+      assert status.success?, err
+      out = File.join(dir, "kept.pcap")
+      File.binwrite(out, kept)
+      status, lines = lines(out)
+      assert_equal 0, status
+      got = lines.drop(1).map { _1["packet"] }
+      assert_equal frames.first(6).map { _1.unpack1("H*") }, got.map { _1["hex"] }
+      assert_equal %w[ARP RARP] * 3, got.map { _1["fields"][1]["name"] }
+      assert_equal [[]] * 6, got.map { _1["errors"] }
+    end
+  end
+
+  # tcpdump 4.99 with libpcap 1.10 writes Linux cooked v2 on "any" unless
+  # told; the dissector reads v1.
+  def test_any_takes_linux_cooked_v1
+    argv = Capture.tcpdump(interface: "any", filter: Capture.filter("any"))
+    assert_equal ["-y", "LINUX_SLL"], argv[argv.index("-y"), 2]
+    assert_equal "any", argv[argv.index("-i") + 1]
+    # tcpdump refuses "vlan" on Linux cooked v1.
+    assert_equal %w[arp or rarp], argv.last(3)
+    refute_includes Capture.tcpdump(interface: "eth1", filter: Capture.filter("eth1")), "-y"
+    assert_equal Capture::FILTER, Capture.filter("eth1")
+  end
+
+  # On "any", libpcap puts a VLAN tag back after the cooked header's
+  # protocol field, as measured on a VLAN subinterface's parent.
+  def test_linux_cooked_capture_with_a_vlan_tag
+    arp = ARP.new_request(sender_mac: A, sender_ip: "10.99.100.1", target_ip: "10.99.100.2").encode
+    sll = [4, 1, 6].pack("nnn") + MAC.new(A).encode + "\0\0".b + [EtherType::VLAN].pack("n") + [100, EtherType::ARP].pack("nn")
+    pcap = [0xa1b2c3d4, 2, 4, 0, 0, 65_535, 113].pack("VvvVVVV") + [1, 0, 48, 48].pack("VVVV") + sll + arp
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "any.pcap")
+      File.binwrite(path, pcap)
+      _, out = lines(path)
+      got = out[1]["packet"]
+      assert_equal ["Linux cooked capture", "VLAN", "ARP"], got["fields"].map { _1["name"] }
+      assert_equal [16, 4, "VLAN 100"], got["fields"][1].values_at("offset", "length", "show")
+      assert_equal 20, got["fields"][2]["offset"]
+      assert_equal "ARP, Request who-has 10.99.100.2 tell 10.99.100.1", got["summary"]
+      assert_empty got["errors"]
     end
   end
 
