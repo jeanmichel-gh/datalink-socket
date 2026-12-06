@@ -9,6 +9,9 @@
   `Datalink::Capture.address_resolution` reads them from octets as they
   came, so a packet with other lengths, an opcode not of its EtherType,
   or cut short is shown with an error rather than refused.
+- `datalink-capture`: tcpdump's `arp or rarp`, dissected, one JSON line
+  per packet, over Ethernet (VLAN tags) or Linux cooked capture. Its
+  image is the Dockerfile's `capture` target.
 
 ## 1.1.0 (2026-11-30)
 
