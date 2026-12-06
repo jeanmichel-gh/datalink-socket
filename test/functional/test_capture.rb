@@ -109,10 +109,21 @@ class TestCapture < Minitest::Test
   # so these frames go through tcpdump first. ARP and RARP untagged, under
   # one VLAN tag and under two (QinQ) are kept; IPv4, tagged or not, is
   # not. Skipped where tcpdump is not installed.
+  def tcpdump
+    found = ENV["PATH"].split(":").map { File.join(_1, "tcpdump") }.find { File.executable?(_1) }
+    found ||= ["/usr/sbin/tcpdump", "/usr/bin/tcpdump"].find { File.executable?(_1) }
+    found or skip "tcpdump is not installed"
+  end
+
+  # The frames tcpdump keeps of +pcap+ under +filter+, as a pcap.
+  def through_tcpdump(pcap, filter)
+    # stdin and stdout: some hosts' AppArmor keeps tcpdump from files.
+    kept, err, status = Open3.capture3(tcpdump, "-r", "-", "-w", "-", *filter.split, stdin_data: pcap, binmode: true)
+    assert status.success?, err
+    kept
+  end
+
   def test_tcpdump_keeps_tagged_frames
-    tcpdump = ENV["PATH"].split(":").map { File.join(_1, "tcpdump") }.find { File.executable?(_1) }
-    tcpdump ||= ["/usr/sbin/tcpdump", "/usr/bin/tcpdump"].find { File.executable?(_1) }
-    skip "tcpdump is not installed" unless tcpdump
 
     arp = ARP.new_request(sender_mac: A, sender_ip: "10.0.12.1", target_ip: "10.0.12.2")
     rarp = RARP.new_request(sender_mac: A, target_mac: A)
@@ -131,18 +142,43 @@ class TestCapture < Minitest::Test
       w = Backends::PcapFile.new(path, mode: :write).open
       frames.each { w.send(_1) }
       w.close
-      # stdin and stdout: some hosts' AppArmor keeps tcpdump from files.
-      kept, err, status = Open3.capture3(tcpdump, "-r", "-", "-w", "-", *Capture::FILTER.split,
-                                         stdin_data: File.binread(path), binmode: true)
-      assert status.success?, err
       out = File.join(dir, "kept.pcap")
-      File.binwrite(out, kept)
+      File.binwrite(out, through_tcpdump(File.binread(path), Capture::FILTER))
       status, lines = lines(out)
       assert_equal 0, status
       got = lines.drop(1).map { _1["packet"] }
       assert_equal frames.first(6).map { _1.unpack1("H*") }, got.map { _1["hex"] }
       assert_equal %w[ARP RARP] * 3, got.map { _1["fields"][1]["name"] }
       assert_equal [[]] * 6, got.map { _1["errors"] }
+    end
+  end
+
+  # On "any": ARP and RARP whose tag is inside the frame, one or QinQ's
+  # two, after the cooked header's protocol. tcpdump keeps what is not IP,
+  # here the tagged IPv4, and the helper drops it.
+  def test_tcpdump_keeps_tagged_frames_on_any
+    arp = ARP.new_request(sender_mac: A, sender_ip: "10.0.12.1", target_ip: "10.0.12.2").encode
+    rarp = RARP.new_request(sender_mac: A, target_mac: A).encode
+    sll = ->(proto, rest) { [4, 1, 6].pack("nnn") + MAC.new(A).encode + "\0\0".b + [proto].pack("n") + rest }
+    records = [sll.(0x0806, arp), sll.(0x8035, rarp),
+               sll.(0x8100, [100, 0x0806].pack("nn") + arp), sll.(0x8100, [100, 0x8035].pack("nn") + rarp),
+               sll.(0x88a8, [10, 0x8100, 200, 0x0806].pack("nnnn") + arp),
+               sll.(0x0800, "\x45".b * 28), sll.(0x8100, [100, 0x0800].pack("nn") + ("\x45".b * 28))]
+    pcap = [0xa1b2c3d4, 2, 4, 0, 0, 65_535, 113].pack("VvvVVVV") +
+           records.map { [1, 0, _1.bytesize, _1.bytesize].pack("VVVV") + _1 }.join
+    Dir.mktmpdir do |dir|
+      out = File.join(dir, "kept.pcap")
+      kept = through_tcpdump(pcap, Capture.filter("any"))
+      File.binwrite(out, kept)
+      assert_equal 6, Capture::Pcap.new(StringIO.new(kept)).each.count, "tcpdump keeps the tagged IPv4"
+      io = StringIO.new
+      assert_equal 0, Capture.run(["capture", "-i", "any", "-r", out], out: io)
+      lines = io.string.lines.map { JSON.parse(_1) }
+      got = lines.drop(1).map { _1["packet"] }
+      assert_equal [1, 2, 3, 4, 5], got.map { _1["seq"] }
+      assert_equal records.first(5).map { _1.unpack1("H*") }, got.map { _1["hex"] }
+      assert_equal [0, 0, 1, 1, 2], got.map { |p| p["fields"].count { _1["name"] == "VLAN" } }
+      assert_equal [[]] * 5, got.map { _1["errors"] }
     end
   end
 
@@ -153,7 +189,9 @@ class TestCapture < Minitest::Test
     assert_equal ["-y", "LINUX_SLL"], argv[argv.index("-y"), 2]
     assert_equal "any", argv[argv.index("-i") + 1]
     # tcpdump refuses "vlan" on Linux cooked v1.
-    assert_equal %w[arp or rarp], argv.last(3)
+    assert_equal Capture::FILTER_ANY.split, argv.last(Capture::FILTER_ANY.split.size)
+    refute_includes argv, "vlan"
+    assert_equal "arp or rarp or not (ip or ip6)", Capture.filter("any")
     refute_includes Capture.tcpdump(interface: "eth1", filter: Capture.filter("eth1")), "-y"
     assert_equal Capture::FILTER, Capture.filter("eth1")
   end

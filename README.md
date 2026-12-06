@@ -185,8 +185,9 @@ arp.to_capture(14)   # => { name: "ARP", offset: 14, length: 28, show: "Request 
 `datalink-capture` runs tcpdump on ARP and RARP, untagged or under one
 or two VLAN tags, and prints one JSON line per packet, Ethernet (with
 VLAN tags) or Linux cooked capture below it. On `any` it asks tcpdump for
-Linux cooked capture v1, where tcpdump takes no `vlan` keyword, and
-filters on `arp or rarp`, which keeps tagged frames there:
+Linux cooked capture v1, where tcpdump takes no `vlan` keyword; there
+tcpdump keeps what is not IP, so a frame a raw socket sends tagged is
+seen too, and the helper drops what is not ARP or RARP:
 
 ```sh
 sudo ruby -Ilib exe/datalink-capture -i eth0          # live

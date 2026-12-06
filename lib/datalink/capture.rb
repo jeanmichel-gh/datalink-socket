@@ -26,11 +26,15 @@ module Datalink
     # drops every tagged frame; "vlan" moves the offset past a tag.
     FILTER = "arp or rarp or (vlan and (arp or rarp or (vlan and (arp or rarp))))"
     # On "any", Linux cooked capture v1, which tcpdump 4.99 refuses "vlan"
-    # on ("no VLAN support for Linux cooked v1"). There the kernel matches
-    # the packet before libpcap puts its tag back, so "arp or rarp" keeps
-    # tagged frames too: measured, an ARP sent on eth0.100 comes once from
-    # eth0.100 untagged and once from eth0 with its tag.
-    FILTER_ANY = "arp or rarp"
+    # on ("no VLAN support for Linux cooked v1"). A tag the kernel holds
+    # apart from the frame (an ARP sent on eth0.100, or any received
+    # frame) is matched by "arp or rarp", and libpcap puts it back after
+    # the cooked header. A tag inside the frame as a raw socket sends it
+    # matched no test of the protocol in the kernel's filter, measured:
+    # not arp, not "link[14:2] = 0x8100", not "vlan"; but it passed "not
+    # (ip or ip6)". So the kernel keeps what is not IP, and the helper
+    # drops what it does not read as ARP or RARP (Capture.run).
+    FILTER_ANY = "arp or rarp or not (ip or ip6)"
 
     # pcap link types: Ethernet, and Linux cooked capture (tcpdump -i any).
     LINKS = { 1 => "ethernet", 113 => "sll" }.freeze
@@ -49,6 +53,9 @@ module Datalink
         o.on("-f", "--filter EXPR", "tcpdump's filter; by default ARP and RARP, tagged or not") { opts[:filter] = _1 }
         o.on("-c", "--count N", Integer, "stop after N packets") { opts[:count] = _1 }
       end.parse!(argv)
+      # Only the default filter on any keeps frames that are not ARP or
+      # RARP; those are dropped here, and seq counts what is printed.
+      only = opts[:filter].nil? && opts[:interface] == "any"
       opts[:filter] ||= filter(opts[:interface])
       out.sync = true if out.respond_to?(:sync=)
       io, pid = source(opts)
@@ -59,9 +66,14 @@ module Datalink
       link = LINKS.fetch(reader.link) { raise ArgumentError, "link type #{reader.link} is not supported" }
       out.puts JSON.generate(capture: { interface: opts[:file] ? nil : opts[:interface], file: opts[:file],
                                         link: link, filter: opts[:filter], unit: "frame" })
-      reader.each.with_index(1) do |rec, seq|
+      seq = 0
+      reader.each do |rec|
+        dissect = Dissect.new(rec.data, link: link)
+        next if only && !dissect.resolution?
+
+        seq += 1
         out.puts JSON.generate(packet: { seq: seq, time: rec.time.utc.iso8601(6), length: rec.length,
-                                         hex: rec.data.unpack1("H*") }.merge(Dissect.new(rec.data, link: link).to_h))
+                                         hex: rec.data.unpack1("H*") }.merge(dissect.to_h))
         break if opts[:count] && seq >= opts[:count]
       end
       0
@@ -167,6 +179,9 @@ module Datalink
         type, off = link == "sll" ? sll : ethernet
         resolution(type, off) if off
       end
+
+      # Whether the frame held an ARP or RARP packet, whole or not.
+      def resolution? = !@summary.nil?
 
       def to_h
         { summary: @summary || "not ARP or RARP", length: @b.bytesize, fields: @fields, errors: @errors }
