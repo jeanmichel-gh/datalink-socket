@@ -44,7 +44,8 @@ lib/datalink/arp.rb        ARP packets, request/reply
 lib/datalink/arp/resolver.rb  IP-to-MAC resolution over a live socket
 lib/datalink/rarp.rb       Reverse ARP
 lib/datalink/capture.rb    datalink-capture: ARP and RARP from tcpdump, as JSON lines;
-                           capture/fields.rb, to_capture's fields
+                           capture/fields.rb, to_capture's fields; capture/ethernet.rb,
+                           a frame's fields wherever it sits (vtep4r reads the inner frame with it)
 lib/datalink/spoof.rb      ARP spoofing primitives
 lib/datalink/masquerade.rb change and restore an interface MAC
 lib/datalink/attack/arp_poison.rb  bidirectional MITM
