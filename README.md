@@ -182,6 +182,20 @@ routescope's:
 arp.to_capture(14)   # => { name: "ARP", offset: 14, length: 28, show: "Request who-has ...", children: [...] }
 ```
 
+`Capture.ethernet` reads a whole frame wherever it sits, as the frame
+inside a VXLAN packet, here at octet 50. ARP and RARP are read; any
+other payload is one field, for the caller to read further:
+
+```ruby
+require "datalink/capture/ethernet"
+
+r = Datalink::Capture.ethernet(frame_octets, 50)
+r[:fields].map { _1[:name] }   # => ["Ethernet", "ARP"]
+r[:summary]                    # => "02:00:00:00:01:01 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42"
+r[:resolution]                 # => "ARP, Request who-has 172.16.100.2 tell 172.16.100.1"
+r[:payload_offset]             # => 64
+```
+
 `datalink-capture` runs tcpdump on ARP and RARP, untagged or under one
 or two VLAN tags, and prints one JSON line per packet, Ethernet (with
 VLAN tags) or Linux cooked capture below it. On `any` it asks tcpdump for

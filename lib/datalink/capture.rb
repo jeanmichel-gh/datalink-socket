@@ -5,6 +5,7 @@ require "optparse"
 require "time"
 require "datalink/ether_type"
 require "datalink/capture/fields"
+require "datalink/capture/ethernet"
 
 module Datalink
   # datalink-capture: ARP and RARP packets captured next to a router,
@@ -161,23 +162,21 @@ module Datalink
       end
     end
 
-    # One frame dissected, down to its ARP or RARP packet: the link layer
-    # with its offsets, then Capture.address_resolution. What does not
+    # One frame dissected, down to its ARP or RARP packet: Ethernet by
+    # Capture.ethernet, or the Linux cooked header, then
+    # Capture.address_resolution. What does not
     # parse becomes a "data" field and the reason goes to errors; a frame
     # never raises.
     #
     #   Capture::Dissect.new(octets, link: "ethernet").to_h
     #   # => { summary:, length:, fields: [...], errors: [...] }
     class Dissect
-      KINDS = [EtherType::ARP, EtherType::RARP].freeze
-
       def initialize(octets, link: "ethernet")
         @b = octets.b
         @fields = []
         @errors = []
         @summary = nil
-        type, off = link == "sll" ? sll : ethernet
-        resolution(type, off) if off
+        link == "sll" ? cooked : ethernet
       end
 
       # Whether the frame held an ARP or RARP packet, whole or not.
@@ -192,7 +191,6 @@ module Datalink
       def f(...) = Capture.field(...)
       def u16(off) = @b.byteslice(off, 2).unpack1("n")
       def hex(off, len) = Capture.hex(@b.byteslice(off, len))
-      def mac(off) = Capture.mac(@b.byteslice(off, 6))
 
       def rest(off, name)
         @fields << f(name, off, @b.bytesize - off, hex(off, @b.bytesize - off)) if off < @b.bytesize
@@ -206,20 +204,26 @@ module Datalink
         true
       end
 
-      # Ethernet, with its VLAN tags. Returns [ethertype, where its payload starts].
       def ethernet
-        return [nil, nil] if short(14, "Ethernet header")
-
-        kids = [f("destination", 0, 6, hex(0, 6), mac(0)), f("source", 6, 6, hex(6, 6), mac(6))]
-        off = 12
-        while [EtherType::VLAN, EtherType::QINQ].include?(u16(off)) && off + 6 <= @b.bytesize
-          kids << f("VLAN tag", off, 4, hex(off, 4), "VLAN #{u16(off + 2) & 0x0fff}")
-          off += 4
-        end
-        kids << f("ethertype", off, 2, u16(off), format("0x%04x %s", u16(off), EtherType.name(u16(off))))
-        @fields << f("Ethernet", 0, off + 2, nil, "#{mac(6)} > #{mac(0)}", children: kids)
-        [u16(off), off + 2]
+        r = Capture.ethernet(@b)
+        @fields.concat(r[:fields])
+        @errors.concat(r[:errors])
+        @summary = r[:resolution]
+        not_resolution(r[:ether_type]) if r[:ether_type] && !@summary
       end
+
+      def cooked
+        type, off = sll
+        return unless off
+
+        r = Capture.ether_payload(@b, type, off, 0)
+        @fields.concat(r[:fields])
+        @errors.concat(r[:errors])
+        @summary = r[:resolution]
+        not_resolution(type) unless @summary
+      end
+
+      def not_resolution(type) = @errors.unshift(format("ethertype 0x%04x is not ARP or RARP", type))
 
       def sll
         return [nil, nil] if short(16, "Linux cooked header")
@@ -239,20 +243,6 @@ module Datalink
           off += 4
         end
         [type, off]
-      end
-
-      def resolution(type, off)
-        unless KINDS.include?(type)
-          @errors << format("ethertype 0x%04x is not ARP or RARP", type)
-          return rest(off, "data")
-        end
-
-        r = Capture.address_resolution(@b.byteslice(off..), off, type)
-        @fields << r[:field]
-        @errors.concat(r[:errors])
-        @summary = r[:summary]
-        # Ethernet pads a frame to 60 octets: what follows the packet.
-        rest(off + r[:field][:length], "padding")
       end
     end
   end

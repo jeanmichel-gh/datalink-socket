@@ -13,6 +13,12 @@
   or two VLAN tags, dissected, one JSON line per packet, over Ethernet
   (VLAN tags) or Linux cooked capture v1, which it asks for on `any`. Its
   image is the Dockerfile's `capture` target.
+- `Datalink::Capture.ethernet(octets, offset)`: an Ethernet frame's
+  fields wherever it sits, as the frame inside a VXLAN, MPLS or SRv6
+  packet: the header with its VLAN tags, then ARP or RARP and its
+  padding, or the payload as one field for the caller. Its summary is
+  tcpdump -e's words. datalink-capture reads Ethernet with it, and
+  prints the same lines as before (routescope `docs/design/vtep-capture.md`).
 
 ## 1.1.0 (2026-11-30)
 
