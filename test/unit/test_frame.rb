@@ -84,6 +84,20 @@ class TestFrame < Minitest::Test
     assert_equal 5, f.ether_type
   end
 
+  # The Length the builder works out must fit its two octets, or it
+  # raises: wrapped, a 65,536-octet payload would go out with Length 0.
+  # An explicit ether_type: on Frame.new is sent as given.
+  def test_ieee_802_3_length_past_its_field_raises
+    e = assert_raises(ArgumentError) do
+      Frame.ieee_802_3(dst: MAC.broadcast, src: "11:22:33:44:55:66", payload: "x" * 65_536)
+    end
+    assert_match(/past its field/, e.message)
+    f = Frame.ieee_802_3(dst: MAC.broadcast, src: "11:22:33:44:55:66", payload: "x" * 65_535)
+    assert_equal 65_535, f.encode.unpack1("@12n")
+    lie = Frame.new(dst: MAC.broadcast, src: "11:22:33:44:55:66", ether_type: 3, payload: "x" * 70_000)
+    assert_equal 3, lie.encode.unpack1("@12n")
+  end
+
   def test_sdu_trims_nic_padding
     # An 802.3 frame declaring length 5, but received padded to 46 bytes.
     f = Frame.ieee_802_3(dst: MAC.broadcast, src: "11:22:33:44:55:66", payload: "hello")

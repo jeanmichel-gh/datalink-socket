@@ -25,6 +25,10 @@ backends, and that is how the suite and isis4r both use it. Keep that line:
 never reach for a socket, an interface name or a capability outside a live
 backend.
 
+A length the codec works out must fit its field, or it raises, as in
+ldp4r: `Frame.ieee_802_3` refuses a payload past 65,535 octets. An
+explicit value, such as `ether_type:` on `Frame.new`, is sent as given.
+
 ## Layout
 
 datalink-socket is published as a gem, so the library lives under `lib/`,

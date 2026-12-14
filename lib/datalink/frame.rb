@@ -90,6 +90,13 @@ module Datalink
         else
           payload.b
         end
+      # The Length is worked out, so it must fit its two octets; wrapped,
+      # the frame would claim another length. An explicit ether_type: on
+      # Frame.new is sent as given.
+      if bytes.bytesize > 0xffff
+        raise ArgumentError, "802.3 Length would be #{bytes.bytesize}, past its field's 65535; " \
+                             "give ether_type: to Frame.new to send another"
+      end
       new(dst: dst, src: src, ether_type: bytes.bytesize, payload: bytes)
     end
 
