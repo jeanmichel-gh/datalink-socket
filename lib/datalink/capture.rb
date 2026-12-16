@@ -6,11 +6,13 @@ require "time"
 require "datalink/ether_type"
 require "datalink/capture/fields"
 require "datalink/capture/ethernet"
+require "datalink/capture/icmp"
 
 module Datalink
-  # datalink-capture: ARP and RARP packets captured next to a router,
-  # dissected, one JSON line each, as bfd4r-capture prints BFD's
-  # (routescope docs/design/arp-capture.md):
+  # datalink-capture: ARP and RARP packets, or with --protocol icmp ICMP
+  # and ICMPv6 ones, captured next to a router, dissected, one JSON line
+  # each, as bfd4r-capture prints BFD's (routescope
+  # docs/design/arp-capture.md and icmp.md):
   #
   #   {"capture": {"interface":, "file":, "link":, "filter":, "unit": "frame"}}   first
   #   {"packet": {"seq":, "time":, "length":, "hex":, "summary":, "fields":, "errors":}}
@@ -18,7 +20,9 @@ module Datalink
   #
   # routescope runs it in a container of its own that shares the router's
   # network namespace: docker run --network container:NODE, as IMAGE
-  # capture -i IFACE.
+  # capture -i IFACE, and IMAGE capture --protocol icmp -i IFACE for ICMP.
+  # Bare stays ARP, so the helpers before the selector keep working
+  # (routescope docs/design/icmp.md, "The capture selector").
   #
   # Not loaded by datalink.rb: a program on the library has no use for it.
   module Capture
@@ -37,6 +41,25 @@ module Datalink
     # drops what it does not read as ARP or RARP (Capture.run).
     FILTER_ANY = "arp or rarp or not (ip or ip6)"
 
+    # ICMP and ICMPv6, unlabelled, under one label, or under two
+    # (routescope docs/design/icmp.md, amendment 3). tcpdump's "mpls" moves
+    # the offsets of everything after it, across "or" too, measured with
+    # tcpdump -d: the second "mpls" clause tests the bottom of stack bit
+    # at offset 20, two labels in. On l3vpn-lab's pe1 eth1, "icmp or
+    # icmp6" kept none of a VPN ping's six frames, this kept all six.
+    # A tagged frame is not matched: a "vlan" before an "mpls" moves it
+    # behind a tag, and one after it is refused ("no VLAN match after
+    # MPLS"). Release 1 states that limit.
+    FILTER_ICMP = "icmp or icmp6 or (mpls and (icmp or icmp6)) or (mpls and (icmp or icmp6))"
+    # On "any", the kernel keeps ICMP and every labelled frame, and the
+    # helper drops what it does not read as ICMP (Capture.run), as ARP's
+    # FILTER_ANY does. libpcap takes no "mpls" on Linux cooked capture v1
+    # ("no MPLS support for Linux cooked v1", tcpdump 4.99.5, measured
+    # 2026-12-16), so the label EtherTypes are named by number: on that
+    # link "ether proto" reads the cooked header's protocol field.
+    FILTER_ICMP_ANY = "icmp or icmp6 or ether proto 0x8847 or ether proto 0x8848"
+    PROTOCOLS = %w[arp icmp].freeze
+
     # pcap link types: Ethernet, and Linux cooked capture (tcpdump -i any).
     LINKS = { 1 => "ethernet", 113 => "sll" }.freeze
 
@@ -46,18 +69,20 @@ module Datalink
     # image as IMAGE capture -i IFACE.
     def run(argv, out: $stdout)
       argv = argv.drop(1) if argv.first == "capture"
-      opts = { interface: "eth0", filter: nil, count: nil, file: nil }
+      opts = { interface: "eth0", filter: nil, count: nil, file: nil, protocol: "arp" }
       OptionParser.new do |o|
-        o.banner = "usage: datalink-capture [-i IFACE] [-r FILE] [-f FILTER] [-c N]"
+        o.banner = "usage: datalink-capture [--protocol arp|icmp] [-i IFACE] [-r FILE] [-f FILTER] [-c N]"
+        o.on("-p", "--protocol NAME", PROTOCOLS, "arp (the default) or icmp") { opts[:protocol] = _1 }
         o.on("-i", "--interface IFACE", "where tcpdump captures, eth0 by default") { opts[:interface] = _1 }
         o.on("-r", "--read FILE", "a pcap file, - for stdin, in place of tcpdump") { opts[:file] = _1 }
-        o.on("-f", "--filter EXPR", "tcpdump's filter; by default ARP and RARP, tagged or not") { opts[:filter] = _1 }
+        o.on("-f", "--filter EXPR", "tcpdump's filter; by default the protocol's own") { opts[:filter] = _1 }
         o.on("-c", "--count N", Integer, "stop after N packets") { opts[:count] = _1 }
       end.parse!(argv)
-      # Only the default filter on any keeps frames that are not ARP or
-      # RARP; those are dropped here, and seq counts what is printed.
+      # Only the default filter on any keeps frames that are not the
+      # protocol's; those are dropped here, and seq counts what is printed.
       only = opts[:filter].nil? && opts[:interface] == "any"
-      opts[:filter] ||= filter(opts[:interface])
+      icmp = opts[:protocol] == "icmp"
+      opts[:filter] ||= filter(opts[:interface], opts[:protocol])
       out.sync = true if out.respond_to?(:sync=)
       io, pid = source(opts)
       # The capture line comes once tcpdump's pcap header is read, so once
@@ -69,8 +94,8 @@ module Datalink
                                         link: link, filter: opts[:filter], unit: "frame" })
       seq = 0
       reader.each do |rec|
-        dissect = Dissect.new(rec.data, link: link)
-        next if only && !dissect.resolution?
+        dissect = icmp ? IcmpDissect.new(rec.data, link: link) : Dissect.new(rec.data, link: link)
+        next if only && !(icmp ? dissect.icmp? : dissect.resolution?)
 
         seq += 1
         out.puts JSON.generate(packet: { seq: seq, time: rec.time.utc.iso8601(6), length: rec.length,
@@ -101,8 +126,12 @@ module Datalink
       raise ArgumentError, "tcpdump is not installed here"
     end
 
-    # The default filter on +interface+.
-    def filter(interface) = interface == "any" ? FILTER_ANY : FILTER
+    # The default filter of +protocol+ on +interface+.
+    def filter(interface, protocol = "arp")
+      if protocol == "icmp" then interface == "any" ? FILTER_ICMP_ANY : FILTER_ICMP
+      else interface == "any" ? FILTER_ANY : FILTER
+      end
+    end
 
     # tcpdump's command. On "any" it takes Linux cooked capture v1: tcpdump
     # 4.99 with libpcap 1.10 writes v2 there (link type 276) unless told.

@@ -1,0 +1,318 @@
+[
+  {
+    "_index": "packets-2026-12-16",
+    "_score": null,
+    "_source": {
+      "layers": {
+        "frame": {
+          "frame.encap_type": "1",
+          "frame.time": "2026-12-16T08:19:38.057371000Z",
+          "frame.time_utc": "2026-12-16T08:19:38.057371000Z",
+          "frame.time_epoch": "2026-12-16T08:19:38.057371000Z",
+          "frame.offset_shift": "0.000000000",
+          "frame.time_relative": "0.000000000",
+          "frame.number": "1",
+          "frame.len": "98",
+          "frame.cap_len": "98",
+          "frame.marked": "0",
+          "frame.ignored": "0",
+          "frame.protocols": "eth:ethertype:ip:icmp:data",
+          "frame.encoding": "0"
+        },
+        "eth": {
+          "eth.dst": "76:cc:6d:2d:cd:1b",
+          "eth.dst_tree": {
+            "eth.dst_resolved": "76:cc:6d:2d:cd:1b",
+            "eth.dst.oui": "7785581",
+            "eth.dst.lg": "1",
+            "eth.dst.ig": "0",
+            "eth.addr": "76:cc:6d:2d:cd:1b",
+            "eth.addr_resolved": "76:cc:6d:2d:cd:1b",
+            "eth.addr.oui": "7785581",
+            "eth.lg": "1",
+            "eth.ig": "0"
+          },
+          "eth.src": "aa:04:fd:d4:9f:64",
+          "eth.src_tree": {
+            "eth.src_resolved": "aa:04:fd:d4:9f:64",
+            "eth.src.oui": "11142397",
+            "eth.src.lg": "1",
+            "eth.src.ig": "0",
+            "eth.addr": "aa:04:fd:d4:9f:64",
+            "eth.addr_resolved": "aa:04:fd:d4:9f:64",
+            "eth.addr.oui": "11142397",
+            "eth.lg": "1",
+            "eth.ig": "0"
+          },
+          "eth.type": "0x0800",
+          "eth.stream": "0"
+        },
+        "ip": {
+          "ip.version": "4",
+          "ip.hdr_len": "20",
+          "ip.dsfield": "0x00",
+          "ip.dsfield_tree": {
+            "ip.dsfield.dscp": "0",
+            "ip.dsfield.ecn": "0"
+          },
+          "ip.len": "84",
+          "ip.id": "0x19df",
+          "ip.flags": "0x02",
+          "ip.flags_tree": {
+            "ip.flags.rb": "0",
+            "ip.flags.df": "1",
+            "ip.flags.mf": "0"
+          },
+          "ip.frag_offset": "0",
+          "ip.ttl": "1",
+          "ip.ttl_tree": {
+            "_ws.expert": {
+              "ip.ttl.too_small": "",
+              "_ws.expert.message": "\"Time To Live\" only 1",
+              "_ws.expert.severity": "4194304",
+              "_ws.expert.group": "33554432"
+            }
+          },
+          "ip.proto": "1",
+          "ip.checksum": "0x49c0",
+          "ip.checksum.status": "1",
+          "ip.checksum_calculated": "0x49c0",
+          "ip.src": "10.0.0.10",
+          "ip.addr": [
+            "10.0.0.10",
+            "10.0.2.1"
+          ],
+          "ip.src_host": "10.0.0.10",
+          "ip.host": [
+            "10.0.0.10",
+            "10.0.2.1"
+          ],
+          "ip.dst": "10.0.2.1",
+          "ip.dst_host": "10.0.2.1",
+          "ip.stream": "0"
+        },
+        "icmp": {
+          "icmp.type": "8",
+          "icmp.code": "0",
+          "icmp.checksum": "0x04c0",
+          "icmp.checksum.status": "1",
+          "icmp.ident": "31449",
+          "icmp.ident_le": "55674",
+          "icmp.seq": "1",
+          "icmp.seq_le": "256",
+          "icmp.data": "9a:49:22:6b:00:00:00:00:fc:dd:00:00:00:00:00:00:10:11:12:13:14:15:16:17:18:19:1a:1b:1c:1d:1e:1f:20:21:22:23:24:25:26:27:28:29:2a:2b:2c:2d:2e:2f:30:31:32:33:34:35:36:37",
+          "icmp.data_tree": {
+            "icmp.data_time": "2026-12-16T08:19:38.056828000Z",
+            "icmp.data_time_relative": "0.000543000",
+            "data": {
+              "data.data": "10:11:12:13:14:15:16:17:18:19:1a:1b:1c:1d:1e:1f:20:21:22:23:24:25:26:27:28:29:2a:2b:2c:2d:2e:2f:30:31:32:33:34:35:36:37",
+              "data.len": "40"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "_index": "packets-2026-12-16",
+    "_score": null,
+    "_source": {
+      "layers": {
+        "frame": {
+          "frame.encap_type": "1",
+          "frame.time": "2026-12-16T08:19:38.057481000Z",
+          "frame.time_utc": "2026-12-16T08:19:38.057481000Z",
+          "frame.time_epoch": "2026-12-16T08:19:38.057481000Z",
+          "frame.offset_shift": "0.000000000",
+          "frame.time_delta": "0.000110000",
+          "frame.time_delta_displayed": "0.000110000",
+          "frame.time_relative": "0.000110000",
+          "frame.number": "2",
+          "frame.len": "214",
+          "frame.cap_len": "214",
+          "frame.marked": "0",
+          "frame.ignored": "0",
+          "frame.protocols": "eth:ethertype:ip:icmp:ip:icmp:data",
+          "frame.encoding": "0"
+        },
+        "eth": {
+          "eth.dst": "aa:04:fd:d4:9f:64",
+          "eth.dst_tree": {
+            "eth.dst_resolved": "aa:04:fd:d4:9f:64",
+            "eth.dst.oui": "11142397",
+            "eth.dst.lg": "1",
+            "eth.dst.ig": "0",
+            "eth.addr": "aa:04:fd:d4:9f:64",
+            "eth.addr_resolved": "aa:04:fd:d4:9f:64",
+            "eth.addr.oui": "11142397",
+            "eth.lg": "1",
+            "eth.ig": "0"
+          },
+          "eth.src": "76:cc:6d:2d:cd:1b",
+          "eth.src_tree": {
+            "eth.src_resolved": "76:cc:6d:2d:cd:1b",
+            "eth.src.oui": "7785581",
+            "eth.src.lg": "1",
+            "eth.src.ig": "0",
+            "eth.addr": "76:cc:6d:2d:cd:1b",
+            "eth.addr_resolved": "76:cc:6d:2d:cd:1b",
+            "eth.addr.oui": "7785581",
+            "eth.lg": "1",
+            "eth.ig": "0"
+          },
+          "eth.type": "0x0800",
+          "eth.stream": "0"
+        },
+        "ip": {
+          "ip.version": "4",
+          "ip.hdr_len": "20",
+          "ip.dsfield": "0xc0",
+          "ip.dsfield_tree": {
+            "ip.dsfield.dscp": "48",
+            "ip.dsfield.ecn": "0"
+          },
+          "ip.len": "200",
+          "ip.id": "0x57fa",
+          "ip.flags": "0x00",
+          "ip.flags_tree": {
+            "ip.flags.rb": "0",
+            "ip.flags.df": "0",
+            "ip.flags.mf": "0"
+          },
+          "ip.frag_offset": "0",
+          "ip.ttl": "64",
+          "ip.proto": "1",
+          "ip.checksum": "0x0d71",
+          "ip.checksum.status": "1",
+          "ip.checksum_calculated": "0x0d71",
+          "ip.src": "10.0.0.1",
+          "ip.addr": [
+            "10.0.0.1",
+            "10.0.0.10"
+          ],
+          "ip.src_host": "10.0.0.1",
+          "ip.host": [
+            "10.0.0.1",
+            "10.0.0.10"
+          ],
+          "ip.dst": "10.0.0.10",
+          "ip.dst_host": "10.0.0.10",
+          "ip.stream": "1"
+        },
+        "icmp": {
+          "icmp.type": "11",
+          "icmp.type_tree": {
+            "_ws.expert": {
+              "icmp.type.error": "",
+              "_ws.expert.message": "Type indicates an error",
+              "_ws.expert.severity": "4194304",
+              "_ws.expert.group": "50331648"
+            }
+          },
+          "icmp.code": "0",
+          "icmp.checksum": "0xf4df",
+          "icmp.checksum.status": "1",
+          "icmp.unused": [
+            "00",
+            "00:00"
+          ],
+          "icmp.length": "32",
+          "icmp.length.original_datagram": "128",
+          "ip": {
+            "ip.version": "4",
+            "ip.hdr_len": "20",
+            "ip.dsfield": "0x00",
+            "ip.dsfield_tree": {
+              "ip.dsfield.dscp": "0",
+              "ip.dsfield.ecn": "0"
+            },
+            "ip.len": "84",
+            "ip.id": "0x19df",
+            "ip.flags": "0x02",
+            "ip.flags_tree": {
+              "ip.flags.rb": "0",
+              "ip.flags.df": "1",
+              "ip.flags.mf": "0"
+            },
+            "ip.frag_offset": "0",
+            "ip.ttl": "1",
+            "ip.ttl_tree": {
+              "_ws.expert": {
+                "ip.ttl.too_small": "",
+                "_ws.expert.message": "\"Time To Live\" only 1",
+                "_ws.expert.severity": "4194304",
+                "_ws.expert.group": "33554432"
+              }
+            },
+            "ip.proto": "1",
+            "ip.checksum": "0x49c0",
+            "ip.checksum.status": "1",
+            "ip.checksum_calculated": "0x49c0",
+            "ip.src": "10.0.0.10",
+            "ip.addr": [
+              "10.0.0.10",
+              "10.0.2.1"
+            ],
+            "ip.src_host": "10.0.0.10",
+            "ip.host": [
+              "10.0.0.10",
+              "10.0.2.1"
+            ],
+            "ip.dst": "10.0.2.1",
+            "ip.dst_host": "10.0.2.1",
+            "ip.stream": "0"
+          },
+          "icmp": {
+            "icmp.type": "8",
+            "icmp.code": "0",
+            "icmp.checksum": "0x04c0",
+            "icmp.checksum.status": "2",
+            "icmp.ident": "31449",
+            "icmp.ident_le": "55674",
+            "icmp.seq": "1",
+            "icmp.seq_le": "256",
+            "icmp.data": "9a:49:22:6b:00:00:00:00:fc:dd:00:00:00:00:00:00:10:11:12:13:14:15:16:17:18:19:1a:1b:1c:1d:1e:1f:20:21:22:23:24:25:26:27:28:29:2a:2b:2c:2d:2e:2f:30:31:32:33:34:35:36:37",
+            "icmp.data_tree": {
+              "icmp.data_time": "2026-12-16T08:19:38.056828000Z",
+              "icmp.data_time_relative": "0.000653000",
+              "data": {
+                "data.data": "10:11:12:13:14:15:16:17:18:19:1a:1b:1c:1d:1e:1f:20:21:22:23:24:25:26:27:28:29:2a:2b:2c:2d:2e:2f:30:31:32:33:34:35:36:37",
+                "data.len": "40"
+              }
+            }
+          },
+          "icmp.ext": {
+            "icmp.ext.version": "2",
+            "icmp.ext.res": "0x0000",
+            "icmp.ext.checksum": "0x8983",
+            "icmp.ext.checksum.status": "1",
+            "Interface Information Object": {
+              "icmp.ext.length": "40",
+              "icmp.ext.class": "2",
+              "icmp.ext.ctype": "15",
+              "icmp.ext.ctype_tree": {
+                "icmp.int_info.role": "0",
+                "icmp.int_info.reserved": "0",
+                "icmp.int_info.ifindex": "1",
+                "icmp.int_info.ipaddr": "1",
+                "icmp.int_info.name_present": "1",
+                "icmp.int_info.mtu_present": "1"
+              },
+              "icmp.int_info.index": "2",
+              "IP Address Sub-Object": {
+                "icmp.int_info.afi": "1",
+                "icmp.reserved": "00:00",
+                "icmp.int_info.ipv4": "10.0.0.1"
+              },
+              "Interface Name Sub-Object": {
+                "icmp.int_info.name_length": "20",
+                "icmp.int_info.name": "e0"
+              },
+              "icmp.int_info.mtu": "1500"
+            }
+          }
+        }
+      }
+    }
+  }
+]

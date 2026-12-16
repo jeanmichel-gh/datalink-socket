@@ -1,0 +1,2 @@
+IP 10.0.0.10 > 10.0.2.1: ICMP echo request, id 10352, seq 1, length 1480
+IP 10.0.0.1 > 10.0.0.10: ICMP 10.0.2.1 unreachable - need to frag (mtu 1400), length 556

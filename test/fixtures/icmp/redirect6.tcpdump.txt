@@ -1,0 +1,5 @@
+IP6 fd00::10 > fd00:50::1: ICMP6, echo request, id 26823, seq 1, length 64
+IP6 fe80::74cc:6dff:fe2d:cd1b > fd00::10: ICMP6, redirect, fd00:50::1 to fe80::d8f5:b9ff:fe9c:fa3d, length 160
+IP6 fe80::d8f5:b9ff:fe9c:fa3d > ff02::1:ff00:10: ICMP6, neighbor solicitation, who has fd00::10, length 32
+IP6 fd00::10 > fe80::d8f5:b9ff:fe9c:fa3d: ICMP6, neighbor advertisement, tgt is fd00::10, length 32
+IP6 fd00:50::1 > fd00::10: ICMP6, echo reply, id 26823, seq 1, length 64

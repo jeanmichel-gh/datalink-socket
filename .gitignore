@@ -13,3 +13,5 @@
 # A library pins nothing: the CI matrix tests several Ruby versions, so
 # the lockfile is not committed.
 /Gemfile.lock
+# Recorded fixtures are kept: the wire gate reads them (docs/design/icmp.md).
+!test/fixtures/**/*.pcap

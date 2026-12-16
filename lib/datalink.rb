@@ -25,6 +25,14 @@ require "datalink/llc"
 require "datalink/socket"
 require "datalink/arp"
 require "datalink/rarp"
+require "datalink/codec"
+require "datalink/ipv4"
+require "datalink/ipv6"
+require "datalink/mpls"
+require "datalink/icmp"
+require "datalink/icmp6"
+require "datalink/icmp/validation"
+require "datalink/icmp/fault"
 
 module Datalink
 end

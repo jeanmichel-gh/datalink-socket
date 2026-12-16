@@ -1,0 +1,6 @@
+MPLS (label 17003, tc 0, ttl 63) (label 16, tc 0, [S], ttl 63) IP 172.16.1.1 > 172.16.2.1: ICMP echo request, id 59616, seq 1, length 64
+MPLS (label 24000, tc 0, [S], ttl 63) IP 172.16.2.1 > 172.16.1.1: ICMP echo reply, id 59616, seq 1, length 64
+MPLS (label 17003, tc 0, ttl 63) (label 16, tc 0, [S], ttl 63) IP 172.16.1.1 > 172.16.2.1: ICMP echo request, id 59616, seq 2, length 64
+MPLS (label 24000, tc 0, [S], ttl 63) IP 172.16.2.1 > 172.16.1.1: ICMP echo reply, id 59616, seq 2, length 64
+MPLS (label 17003, tc 0, ttl 63) (label 16, tc 0, [S], ttl 63) IP 172.16.1.1 > 172.16.2.1: ICMP echo request, id 59616, seq 3, length 64
+MPLS (label 24000, tc 0, [S], ttl 63) IP 172.16.2.1 > 172.16.1.1: ICMP echo reply, id 59616, seq 3, length 64

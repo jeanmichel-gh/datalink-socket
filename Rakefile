@@ -21,3 +21,11 @@ namespace :test do
 end
 
 task default: :test
+
+desc "Write docs/fault-matrix.md from Datalink::ICMP::Fault"
+task :fault_matrix do
+  $LOAD_PATH.unshift File.expand_path("lib", __dir__)
+  require "datalink"
+  File.write("docs/fault-matrix.md", Datalink::ICMP::Fault.matrix)
+  puts "docs/fault-matrix.md: #{Datalink::ICMP::Fault.entries.size} rows"
+end

@@ -3,6 +3,21 @@
 ## Unreleased
 
 ### Added
+- `Datalink::ICMP` and `ICMP6`: RFC 792 and RFC 4443, with RFC 4884's
+  extension structure, RFC 4950's label stack, RFC 5837's interface
+  information, RFC 8335's Extended Echo and RFC 6918's deprecated types.
+  Built four ways, round-tripped byte for byte, `to_s` in tcpdump's
+  words and `to_capture` in routescope's fields. `IPv4`, `IPv6` and
+  `MPLS`: the thin headers an error quotes and a labelled frame carries.
+- `Datalink::ICMP::Validation`: what a message violates, each finding
+  with its RFC section and the receiver action it asks; context checks
+  (the outer header, the first hop, the subnet) answer unavailable
+  without their context; the `:rfc`, `:lenient` and `:strict` receive
+  policies. `Datalink::ICMP::Fault`: 33 crafted messages, one finding
+  each, and `docs/fault-matrix.md` from them (`rake fault_matrix`).
+- `datalink-capture --protocol icmp`: ICMP and ICMPv6, unlabelled or
+  under one or two MPLS labels, over Ethernet or Linux cooked capture.
+  Bare stays ARP (routescope `docs/design/icmp.md`).
 - `ARP#to_capture` and `RARP#to_capture`: a packet's fields for a packet
   capture, each with its offset in the frame, its length, its value and
   its text, in the shape routescope's packet pane reads.
