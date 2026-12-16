@@ -35,6 +35,19 @@
   tcpdump -e's words. datalink-capture reads Ethernet with it, and
   prints the same lines as before (routescope `docs/design/vtep-capture.md`).
 
+### Fixed
+- `datalink-capture --protocol icmp` and IP fragments. A fragment past
+  the first was shown as `not ICMP` with an error; it is a valid
+  fragment, now shown with tcpdump's words (`ip-proto-1`, IPv6's
+  `frag (1448|160)`), its octets as a `fragment` field, and no error. On
+  `any` the helper dropped it; it is kept now, labelled or not. A first
+  fragment's checksum, which covers octets in the later fragments, is
+  not checked, as tshark leaves it unverified, and
+  `ICMP::Validation` answers it unavailable given an IP header that
+  says more fragments follow. An IPv6 first fragment's summary starts
+  `frag (0|1448)`, as tcpdump's does. `IPv6#fragment` reads the
+  Fragment header.
+
 ## 1.1.0 (2026-11-30)
 
 ### Added

@@ -20,11 +20,14 @@ class TestICMPValidation < Minitest::Test
     flunk "no type #{type} in #{name}"
   end
 
-  # Every message the kernel sent passes, given its IP header.
+  # Every message the kernel sent passes, given its IP header. A fragment
+  # past the first holds no message.
   def test_the_kernels_messages_have_no_finding
     Dir[File.join(DIR, "*.pcap")].each do |f|
       Capture::Pcap.new(File.open(f, "rb")).each.each do |r|
         d = Capture::IcmpDissect.new(r.data)
+        next unless d.message
+
         assert ICMP::Validation.check(d.message, ip: d.ip).ok?, File.basename(f)
       end
     end
@@ -61,6 +64,23 @@ class TestICMPValidation < Minitest::Test
     assert_equal [], with.findings
     other = IPv6.new(ip.to_hash.merge(dst: "fd00::99"))
     assert_equal [:checksum], ICMP::Validation.check(m, ip: other).names
+  end
+
+  # A first fragment's checksum covers octets in the later fragments, so
+  # given an IP header that says more follow it is unavailable, not
+  # wrong; without the header the octets alone look wrong.
+  def test_a_first_fragments_checksum_is_not_checked
+    [["fragments", ICMP::ECHO_REPLY], ["fragments6", ICMP6::ECHO_REPLY]].each do |name, type|
+      ip, m = captured(name, type)
+      r = ICMP::Validation.check(m, ip: ip)
+      assert r.ok?, name
+      assert_equal [:checksum], r.unavailable, name
+      assert_match(/later fragments/, r.findings.first.detail)
+    end
+    ip, m = captured("fragments", ICMP::ECHO_REPLY)
+    assert_equal [:checksum], ICMP::Validation.check(m).names
+    whole = IPv4.new(ip.to_hash.merge(flags: 0))
+    assert_equal [:checksum], ICMP::Validation.check(m, ip: whole).names
   end
 
   # :rfc and :lenient reach the same verdicts; :lenient lists what

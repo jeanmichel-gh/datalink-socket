@@ -10,6 +10,8 @@ require "datalink/capture"
 # it. Every message decodes as tshark decodes it, its summary is
 # tcpdump's line, and it encodes back to the octets captured. The
 # labelled ping is amendment 3's, recorded on routescope's l3vpn-lab.
+# A fragment past the first has no message: its IP header's fragment
+# fields are checked against tshark's, which reads each fragment alone.
 # No privilege: the files are read.
 class TestICMPWire < Minitest::Test
   include Datalink
@@ -45,7 +47,7 @@ class TestICMPWire < Minitest::Test
   end
 
   def test_every_case_is_recorded
-    assert_operator CASES.size, :>=, 18
+    assert_operator CASES.size, :>=, 20
     CASES.each { |c| assert_equal frames(c).size, tshark(c).size, c }
   end
 
@@ -90,9 +92,13 @@ class TestICMPWire < Minitest::Test
     CASES.each do |c|
       frames(c).each do |f|
         d = Capture::IcmpDissect.new(f)
-        m = d.message
-        assert m, c
+        assert d.icmp?, c
         assert_equal [], d.to_h[:errors], c
+        m = d.message
+        if m.nil?
+          assert_operator d.fragment[:offset], :>, 0, c
+          next
+        end
         hex = f.unpack1("H*")
         assert_includes hex, m.encode.unpack1("H*"), c
       end
@@ -104,12 +110,17 @@ class TestICMPWire < Minitest::Test
     CASES.each do |c|
       frames(c).zip(tshark(c)).each do |f, layers|
         d = Capture::IcmpDissect.new(f)
+        fragment(c, d, layers, checked)
+        m = d.message or next
         v6 = layers.key?("icmpv6")
         t = layers[v6 ? "icmpv6" : "icmp"]
-        m = d.message
         pre = v6 ? "icmpv6" : "icmp"
         ours = { "#{pre}.type" => m.type, "#{pre}.code" => m.code, "#{pre}.checksum" => m.checksum }
-        ours["#{pre}.checksum.status"] = 1 if m.to_capture(0, **context(f))[:children][2][:show].include?("correct")
+        # tshark's status: 0 wrong, 1 correct, 2 not verified, as on a first fragment.
+        show = d.to_h[:fields].find { _1[:name] == m.class::NAME }[:children][2][:show]
+        status = { "(correct)" => 1, "(wrong" => 0, "(not checked" => 2 }.find { show.include?(_1[0]) }
+        ours["#{pre}.checksum.status"] = status&.last
+        ours.compact!
         if v6
           ours.merge!("icmpv6.echo.identifier" => m[:id], "icmpv6.echo.sequence_number" => m[:seq]) if [128, 129].include?(m.type)
           ours["icmpv6.mtu"] = m[:mtu] if m.type == 2
@@ -145,7 +156,8 @@ class TestICMPWire < Minitest::Test
       end
     end
     %w[icmp.type icmpv6.type icmp.mtu icmpv6.mtu icmp.redir_gw icmp.length icmpv6.length icmp.ext.checksum
-       icmp.int_info.name mpls.label ip.dst ipv6.dst udp.dstport icmpv6.nd.rd.target_address].each do |k|
+       icmp.int_info.name mpls.label ip.dst ipv6.dst udp.dstport icmpv6.nd.rd.target_address
+       ip.frag_offset ipv6.fraghdr.offset].each do |k|
       assert_operator checked[k], :>, 0, "no case checked #{k}"
     end
   end
@@ -159,6 +171,28 @@ class TestICMPWire < Minitest::Test
 
     kids = ip6[:children]
     { src: kids.find { _1[:name] == "source" }[:value], dst: kids.find { _1[:name] == "destination" }[:value] }
+  end
+
+  # The frame's own fragment fields, as tshark reads them: none when
+  # whole, the offset in 8-octet units, more fragments, the identification.
+  def fragment(c, d, layers, checked)
+    fr = d.fragment
+    if (v4 = layers["ip"]) && !layers.key?("ipv6")
+      want = [Integer(v4["ip.frag_offset"]), v4["ip.flags_tree"]["ip.flags.mf"] == "1", Integer(v4["ip.id"])]
+      if want[0].zero? && !want[1]
+        assert_nil fr, "#{c}: not a fragment"
+        return
+      end
+      assert_equal want, [fr[:offset] / 8, fr[:more], fr[:id]], "#{c}: fragment"
+      checked["ip.frag_offset"] += 1
+    else
+      h = layers["ipv6"]["ipv6.fraghdr"]
+      return assert_nil(fr, "#{c}: not a fragment") unless h
+
+      want = [Integer(h["ipv6.fraghdr.offset"]), h["ipv6.fraghdr.more"] == "1", Integer(h["ipv6.fraghdr.ident"])]
+      assert_equal want, [fr[:offset] / 8, fr[:more], fr[:id]], "#{c}: fragment"
+      checked["ipv6.fraghdr.offset"] += 1
+    end
   end
 
   # The quoted datagram, as tshark reads it inside the error.

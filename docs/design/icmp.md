@@ -36,7 +36,9 @@ to the octets captured. `l3vpn-pe1-eth1.pcap` is the labelled ping of
 amendment 3, recorded on routescope's l3vpn-lab.
 
 Recorded 2026-12-16 on ospflab, kernel 7.0.0, tcpdump 4.99, tshark
-4.6.4.
+4.6.4. `fragments` and `fragments6` the same day, with tcpdump 4.99.6
+and libpcap 1.10.6; the script records only the cases it is given, when
+given any, and has tshark read each fragment alone, as the helper does.
 
 ## Measured while building
 
@@ -57,3 +59,17 @@ Recorded 2026-12-16 on ospflab, kernel 7.0.0, tcpdump 4.99, tshark
   Port Unreachable in both families, once
   `icmp_errors_extension_mask` is 1. The quote is padded to 128 octets
   and the length attribute set, as RFC 4884 section 4 asks.
+- **Fragments, read alone.** A ping of 1472 octets without DF across
+  r1's MTU-1400 hop came back from r2 in two fragments: 1396 octets
+  with MF, then 124 at offset 1376. tcpdump -n prints the second as
+  `IP 10.0.2.1 > 10.0.0.10: ip-proto-1`, and an IPv6 fragment as
+  `frag (1448|160)`, the first as `frag (0|1448) ICMP6, ...`. tshark,
+  with defragmenting off, leaves a first fragment's checksum unverified
+  (status 2): it covers octets in the later fragments. So does the
+  helper, and `ICMP::Validation` answers it unavailable.
+- **libpcap's `icmp6` matches a fragment.** It reads a Fragment header
+  whose next header is 58 as ICMPv6, and `icmp` reads the protocol of
+  every IPv4 fragment: the default filters kept all seven frames of
+  the two cases. On `any` the helper's own post-filter dropped every
+  fragment past the first, as it held no message; routescope's
+  path-mtu lab showed it on r1 (2026-12-16).

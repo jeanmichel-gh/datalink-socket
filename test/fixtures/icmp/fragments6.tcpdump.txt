@@ -1,0 +1,4 @@
+IP6 fd00::10 > fd00::1: frag (0|1448) ICMP6, echo request, id 47929, seq 1, length 1448
+IP6 fd00::10 > fd00::1: frag (1448|160)
+IP6 fd00::1 > fd00::10: frag (0|1448) ICMP6, echo reply, id 47929, seq 1, length 1448
+IP6 fd00::1 > fd00::10: frag (1448|160)

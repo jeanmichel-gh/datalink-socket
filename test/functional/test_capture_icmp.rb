@@ -4,10 +4,13 @@ require_relative "../test_helper"
 require "datalink/capture"
 require "stringio"
 require "json"
+require "open3"
+require "tmpdir"
 
 # datalink-capture --protocol icmp on pcap files: the JSON lines
 # routescope reads (routescope docs/design/icmp.md, "Capture", and
-# amendment 3). No privileges: no tcpdump.
+# amendment 3). No privileges. One test runs the default filters through
+# tcpdump -r where it is installed, and skips that part where it is not.
 class TestCaptureICMP < Minitest::Test
   include Datalink
 
@@ -71,6 +74,44 @@ class TestCaptureICMP < Minitest::Test
     assert_equal ["ethertype 0x0806 is not IPv4, IPv6 or MPLS"], arp.to_h[:errors]
   end
 
+  # Fragments past the first carry no ICMP header, and are kept: on a
+  # named interface by tcpdump's filter, on "any" by the helper's
+  # post-filter too, labelled or not. On routescope's path-mtu lab, r1's
+  # capture on "any" showed only first fragments (2026-12-16).
+  def test_fragments_are_kept_labelled_or_not
+    eth = %w[fragments fragments6].flat_map do |name|
+      Capture::Pcap.new(File.open(File.join(DIR, "#{name}.pcap"), "rb")).each.map(&:data)
+    end
+    label = MPLS.new(label: 16, bottom: true, ttl: 63).encode
+    eth << (eth[2].byteslice(0, 12) + [EtherType::MPLS].pack("n") + label + eth[2].byteslice(14..))
+    sll = eth.map { [0, 1, 6].pack("nnn") + _1.byteslice(6, 6) + "\0\0".b + _1.byteslice(12..) }
+    want = ["IP 10.0.0.10 > 10.0.2.1: ICMP echo request", "IP 10.0.2.1 > 10.0.0.10: ICMP echo reply",
+            "IP 10.0.2.1 > 10.0.0.10: ip-proto-1",
+            "IP6 fd00::10 > fd00::1: frag (0|1448) ICMP6, echo request", "IP6 fd00::10 > fd00::1: frag (1448|160)",
+            "IP6 fd00::1 > fd00::10: frag (0|1448) ICMP6, echo reply", "IP6 fd00::1 > fd00::10: frag (1448|160)",
+            "MPLS (label 16, tc 0, [S], ttl 63) IP 10.0.2.1 > 10.0.0.10: ip-proto-1"]
+    Dir.mktmpdir do |dir|
+      runs = [[eth, 1, Capture::FILTER_ICMP, []], [sll, 113, Capture::FILTER_ICMP_ANY, %w[-i any]]]
+      runs.each do |frames, link, filter, argv|
+        path = File.join(dir, "#{link}.pcap")
+        pcap = pcap(frames, link)
+        if (kept = through_tcpdump(pcap, filter))
+          assert_equal frames.size, Capture::Pcap.new(StringIO.new(kept)).each.count,
+                       "tcpdump keeps every fragment: #{filter}"
+        end
+        File.binwrite(path, pcap)
+        status, lines = run_capture("--protocol", "icmp", *argv, "-r", path)
+        assert_equal 0, status
+        packets = lines.drop(1).map { _1["packet"] }
+        assert_equal want.size, packets.size, argv.inspect
+        packets.zip(want).each { |p, w| assert p["summary"].start_with?(w), "#{p['summary']} is not #{w}" }
+        assert_equal [[]] * want.size, packets.map { _1["errors"] }
+        later = packets.find { _1["summary"].end_with?("ip-proto-1") }
+        assert_equal "octets 1376 to 1479 of the ICMP message", later["fields"].last["show"]
+      end
+    end
+  end
+
   def test_frames_that_do_not_hold_icmp_say_why
     eth = ("\x02".b * 12) + [EtherType::IPV4].pack("n")
     udp = IPv4.new(src: "1.1.1.1", dst: "2.2.2.2", protocol: 17, payload: "0001000200080000").encode
@@ -91,5 +132,23 @@ class TestCaptureICMP < Minitest::Test
     d = Capture::IcmpDissect.new(eth + echo + ("\x00".b * 18))
     assert_equal %w[Ethernet IPv4 ICMP padding], d.to_h[:fields].map { _1[:name] }
     assert_equal [], d.to_h[:errors]
+  end
+
+  private
+
+  # A pcap of +frames+ on link type +link+.
+  def pcap(frames, link)
+    [0xa1b2c3d4, 2, 4, 0, 0, 65_535, link].pack("VvvVVVV") +
+      frames.map { [1, 0, _1.bytesize, _1.bytesize].pack("VVVV") + _1 }.join
+  end
+
+  # What tcpdump keeps of +pcap+ under +filter+, nil where tcpdump is not
+  # installed. stdin and stdout: some hosts' AppArmor keeps tcpdump from files.
+  def through_tcpdump(pcap, filter)
+    bin = (ENV["PATH"].split(":").map { File.join(_1, "tcpdump") } + %w[/usr/sbin/tcpdump /usr/bin/tcpdump])
+          .find { File.executable?(_1) } or return nil
+    kept, err, status = Open3.capture3(bin, "-r", "-", "-w", "-", *filter.split, stdin_data: pcap, binmode: true)
+    assert status.success?, err
+    kept
   end
 end
