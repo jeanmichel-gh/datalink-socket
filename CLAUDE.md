@@ -47,9 +47,16 @@ lib/datalink/backends/     base, linux (AF_PACKET), bpf, loopback, pcap_file
 lib/datalink/arp.rb        ARP packets, request/reply
 lib/datalink/arp/resolver.rb  IP-to-MAC resolution over a live socket
 lib/datalink/rarp.rb       Reverse ARP
-lib/datalink/capture.rb    datalink-capture: ARP and RARP from tcpdump, as JSON lines;
-                           capture/fields.rb, to_capture's fields; capture/ethernet.rb,
-                           a frame's fields wherever it sits (vtep4r reads the inner frame with it)
+lib/datalink/codec.rb      the Codec mixin: built four ways, to_shex, the Internet checksum
+lib/datalink/ipv4.rb, ipv6.rb  the thin IP headers an ICMP error quotes; IPv6's extension chain
+lib/datalink/mpls.rb       an MPLS label stack entry, and a stack read to its bottom
+lib/datalink/icmp.rb, icmp6.rb, icmp/  ICMP and ICMPv6 (docs/design/icmp.md): icmp/message.rb
+                           the shared reader, icmp/extension.rb RFC 4884's structure and objects
+lib/datalink/capture.rb    datalink-capture: ARP and RARP, or with --protocol icmp ICMP and
+                           ICMPv6, from tcpdump, as JSON lines; capture/fields.rb, to_capture's
+                           fields; capture/ethernet.rb, a frame's fields wherever it sits (vtep4r
+                           reads the inner frame with it); capture/icmp.rb, the ICMP frame, its
+                           label stack (Capture.mpls) and IP
 lib/datalink/spoof.rb      ARP spoofing primitives
 lib/datalink/masquerade.rb change and restore an interface MAC
 lib/datalink/attack/arp_poison.rb  bidirectional MITM
@@ -57,6 +64,8 @@ lib/datalink/error.rb      the error classes
 exe/                       command-line tools shipped with the gem
 test/unit/                 one test file per codec, no privileges
 test/functional/           the stack over loopback and pcap_file, no privileges
+test/fixtures/icmp/        the kernel's ICMP, recorded by script/icmp-fixtures.sh (root), with
+                           tshark's and tcpdump's reading: the wire gate's input
 test/live/                 the live socket smoke test, needs root
 ```
 

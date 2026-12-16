@@ -8,12 +8,14 @@
 #   docker run --rm --net=host --cap-add=NET_RAW datalink-socket \
 #     arp-scan -i eth0 -s 192.168.1.10 -m 00:11:22:33:44:55 192.168.1.0/24
 #
-# The capture target is datalink-capture with tcpdump: ARP and RARP
-# captured next to a router and dissected, one JSON line each
-# (routescope docs/design/arp-capture.md):
+# The capture target is datalink-capture with tcpdump: ARP and RARP, or
+# with --protocol icmp ICMP and ICMPv6, labelled or not, captured next to
+# a router and dissected, one JSON line each (routescope
+# docs/design/arp-capture.md and icmp.md):
 #
 #   docker build --target capture -t datalink-capture .
 #   docker run --rm --network container:ROUTER --cap-add NET_RAW datalink-capture -i eth0
+#   docker run --rm --network container:ROUTER --cap-add NET_RAW datalink-capture --protocol icmp -i eth1
 #
 FROM ruby:3.3-slim AS tools
 
@@ -35,11 +37,11 @@ CMD ["sh", "-c", "echo 'datalink-socket: run arp-scan or arp-spoof.'; echo 'Need
 
 # ---- the capture: docker build --target capture. tcpdump needs
 # CAP_NET_RAW, given at run time (--cap-add NET_RAW); it runs as root for
-# it. routescope runs it as IMAGE capture -i IFACE; the word "capture" is
-# dropped.
+# it. routescope runs it as IMAGE capture -i IFACE for ARP, and IMAGE
+# capture --protocol icmp -i IFACE for ICMP; the word "capture" is dropped.
 FROM tools AS capture
 LABEL org.opencontainers.image.title="datalink-capture" \
-      org.opencontainers.image.description="ARP and RARP packets captured and dissected, as JSON lines"
+      org.opencontainers.image.description="ARP, RARP, ICMP and ICMPv6 packets captured and dissected, as JSON lines"
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends tcpdump && rm -rf /var/lib/apt/lists/*
 ENTRYPOINT ["datalink-capture"]
 
