@@ -171,7 +171,13 @@ class TestICMP < Minitest::Test
       [[ICMP, types4], [ICMP6, types6]].each do |klass, types|
         octets = [types.sample(random: rng), rng.rand(256)].pack("CC") + rng.bytes(rng.rand(2..200))
         octets[8, 1] = [rng.rand(64)].pack("C") if octets.bytesize > 8 && rng.rand < 0.3
-        assert_equal octets.unpack1("H*"), klass.new(octets).encode.unpack1("H*"), "#{klass} #{octets.unpack1('H*')}"
+        m = klass.new(octets)
+        assert_equal octets.unpack1("H*"), m.encode.unpack1("H*"), "#{klass} #{octets.unpack1('H*')}"
+        # Every reader answers, whatever came: nothing raises.
+        assert_kind_of String, m.to_s
+        assert_kind_of Hash, m.to_hash
+        assert_equal m.size, m.to_capture(0)[:length]
+        assert_kind_of ICMP::Validation::Report, ICMP::Validation.check(m)
       end
     end
   end

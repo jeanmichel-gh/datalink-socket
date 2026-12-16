@@ -51,7 +51,9 @@ lib/datalink/codec.rb      the Codec mixin: built four ways, to_shex, the Intern
 lib/datalink/ipv4.rb, ipv6.rb  the thin IP headers an ICMP error quotes; IPv6's extension chain
 lib/datalink/mpls.rb       an MPLS label stack entry, and a stack read to its bottom
 lib/datalink/icmp.rb, icmp6.rb, icmp/  ICMP and ICMPv6 (docs/design/icmp.md): icmp/message.rb
-                           the shared reader, icmp/extension.rb RFC 4884's structure and objects
+                           the shared reader, icmp/extension.rb RFC 4884's structure and objects,
+                           icmp/validation.rb the findings and receive policies, icmp/fault.rb
+                           the crafted messages and docs/fault-matrix.md (rake fault_matrix)
 lib/datalink/capture.rb    datalink-capture: ARP and RARP, or with --protocol icmp ICMP and
                            ICMPv6, from tcpdump, as JSON lines; capture/fields.rb, to_capture's
                            fields; capture/ethernet.rb, a frame's fields wherever it sits (vtep4r
