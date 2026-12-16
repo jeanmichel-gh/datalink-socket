@@ -1,0 +1,221 @@
+[
+  {
+    "_index": "packets-2026-12-16",
+    "_score": null,
+    "_source": {
+      "layers": {
+        "frame": {
+          "frame.encap_type": "1",
+          "frame.time": "2026-12-16T08:19:23.464772000Z",
+          "frame.time_utc": "2026-12-16T08:19:23.464772000Z",
+          "frame.time_epoch": "2026-12-16T08:19:23.464772000Z",
+          "frame.offset_shift": "0.000000000",
+          "frame.time_relative": "0.000000000",
+          "frame.number": "1",
+          "frame.len": "133",
+          "frame.cap_len": "133",
+          "frame.marked": "0",
+          "frame.ignored": "0",
+          "frame.protocols": "eth:ethertype:ipv6:icmpv6:ipv6:udp:data",
+          "frame.encoding": "0"
+        },
+        "eth": {
+          "eth.dst": "aa:04:fd:d4:9f:64",
+          "eth.dst_tree": {
+            "eth.dst_resolved": "aa:04:fd:d4:9f:64",
+            "eth.dst.oui": "11142397",
+            "eth.dst.lg": "1",
+            "eth.dst.ig": "0",
+            "eth.addr": "aa:04:fd:d4:9f:64",
+            "eth.addr_resolved": "aa:04:fd:d4:9f:64",
+            "eth.addr.oui": "11142397",
+            "eth.lg": "1",
+            "eth.ig": "0"
+          },
+          "eth.src": "76:cc:6d:2d:cd:1b",
+          "eth.src_tree": {
+            "eth.src_resolved": "76:cc:6d:2d:cd:1b",
+            "eth.src.oui": "7785581",
+            "eth.src.lg": "1",
+            "eth.src.ig": "0",
+            "eth.addr": "76:cc:6d:2d:cd:1b",
+            "eth.addr_resolved": "76:cc:6d:2d:cd:1b",
+            "eth.addr.oui": "7785581",
+            "eth.lg": "1",
+            "eth.ig": "0"
+          },
+          "eth.type": "0x86dd",
+          "eth.stream": "0"
+        },
+        "ipv6": {
+          "ipv6.version": "6",
+          "ip.version": "6",
+          "ipv6.tclass": "0x00000000",
+          "ipv6.tclass_tree": {
+            "ipv6.tclass.dscp": "0",
+            "ipv6.tclass.ecn": "0"
+          },
+          "ipv6.flow": "0x0015cc",
+          "ipv6.plen": "79",
+          "ipv6.nxt": "58",
+          "ipv6.hlim": "63",
+          "ipv6.src": "fd00:2::1",
+          "ipv6.src_tree": {
+            "ipv6.src_addr_space": "Unique Local Unicast",
+            "ipv6.src_special_purpose": "Unique-Local",
+            "ipv6.src_special_purpose_tree": {
+              "ipv6.src_special_purpose_source": "1",
+              "ipv6.src_special_purpose_destination": "1",
+              "ipv6.src_special_purpose_forwardable": "1",
+              "ipv6.src_special_purpose_reserved": "0"
+            }
+          },
+          "ipv6.addr": [
+            "fd00:2::1",
+            "fd00::10"
+          ],
+          "ipv6.addr_tree": [
+            {
+              "ipv6.addr_space": "Unique Local Unicast",
+              "ipv6.addr_special_purpose": "Unique-Local",
+              "ipv6.addr_special_purpose_tree": {
+                "ipv6.addr_special_purpose_source": "1",
+                "ipv6.addr_special_purpose_destination": "1",
+                "ipv6.addr_special_purpose_forwardable": "1",
+                "ipv6.addr_special_purpose_reserved": "0"
+              }
+            },
+            {
+              "ipv6.addr_space": "Unique Local Unicast",
+              "ipv6.addr_special_purpose": "Unique-Local",
+              "ipv6.addr_special_purpose_tree": {
+                "ipv6.addr_special_purpose_source": "1",
+                "ipv6.addr_special_purpose_destination": "1",
+                "ipv6.addr_special_purpose_forwardable": "1",
+                "ipv6.addr_special_purpose_reserved": "0"
+              }
+            }
+          ],
+          "ipv6.src_host": "fd00:2::1",
+          "ipv6.host": [
+            "fd00:2::1",
+            "fd00::10"
+          ],
+          "ipv6.dst": "fd00::10",
+          "ipv6.dst_tree": {
+            "ipv6.dst_addr_space": "Unique Local Unicast",
+            "ipv6.dst_special_purpose": "Unique-Local",
+            "ipv6.dst_special_purpose_tree": {
+              "ipv6.dst_special_purpose_source": "1",
+              "ipv6.dst_special_purpose_destination": "1",
+              "ipv6.dst_special_purpose_forwardable": "1",
+              "ipv6.dst_special_purpose_reserved": "0"
+            }
+          },
+          "ipv6.dst_host": "fd00::10",
+          "ipv6.stream": "0"
+        },
+        "icmpv6": {
+          "icmpv6.type": "1",
+          "icmpv6.type_tree": {
+            "_ws.expert": {
+              "icmpv6.type.error": "",
+              "_ws.expert.message": "Type indicates an error",
+              "_ws.expert.severity": "4194304",
+              "_ws.expert.group": "50331648"
+            }
+          },
+          "icmpv6.code": "4",
+          "icmpv6.checksum": "0xefdf",
+          "icmpv6.checksum.status": "1",
+          "icmpv6.reserved": "00:00:00:00",
+          "ipv6": {
+            "ipv6.version": "6",
+            "ip.version": "6",
+            "ipv6.tclass": "0x00000000",
+            "ipv6.tclass_tree": {
+              "ipv6.tclass.dscp": "0",
+              "ipv6.tclass.ecn": "0"
+            },
+            "ipv6.flow": "0x01d772",
+            "ipv6.plen": "31",
+            "ipv6.nxt": "17",
+            "ipv6.hlim": "63",
+            "ipv6.src": "fd00::10",
+            "ipv6.src_tree": {
+              "ipv6.src_addr_space": "Unique Local Unicast",
+              "ipv6.src_special_purpose": "Unique-Local",
+              "ipv6.src_special_purpose_tree": {
+                "ipv6.src_special_purpose_source": "1",
+                "ipv6.src_special_purpose_destination": "1",
+                "ipv6.src_special_purpose_forwardable": "1",
+                "ipv6.src_special_purpose_reserved": "0"
+              }
+            },
+            "ipv6.addr": [
+              "fd00::10",
+              "fd00:2::1"
+            ],
+            "ipv6.addr_tree": [
+              {
+                "ipv6.addr_space": "Unique Local Unicast",
+                "ipv6.addr_special_purpose": "Unique-Local",
+                "ipv6.addr_special_purpose_tree": {
+                  "ipv6.addr_special_purpose_source": "1",
+                  "ipv6.addr_special_purpose_destination": "1",
+                  "ipv6.addr_special_purpose_forwardable": "1",
+                  "ipv6.addr_special_purpose_reserved": "0"
+                }
+              },
+              {
+                "ipv6.addr_space": "Unique Local Unicast",
+                "ipv6.addr_special_purpose": "Unique-Local",
+                "ipv6.addr_special_purpose_tree": {
+                  "ipv6.addr_special_purpose_source": "1",
+                  "ipv6.addr_special_purpose_destination": "1",
+                  "ipv6.addr_special_purpose_forwardable": "1",
+                  "ipv6.addr_special_purpose_reserved": "0"
+                }
+              }
+            ],
+            "ipv6.src_host": "fd00::10",
+            "ipv6.host": [
+              "fd00::10",
+              "fd00:2::1"
+            ],
+            "ipv6.dst": "fd00:2::1",
+            "ipv6.dst_tree": {
+              "ipv6.dst_addr_space": "Unique Local Unicast",
+              "ipv6.dst_special_purpose": "Unique-Local",
+              "ipv6.dst_special_purpose_tree": {
+                "ipv6.dst_special_purpose_source": "1",
+                "ipv6.dst_special_purpose_destination": "1",
+                "ipv6.dst_special_purpose_forwardable": "1",
+                "ipv6.dst_special_purpose_reserved": "0"
+              }
+            },
+            "ipv6.dst_host": "fd00:2::1",
+            "ipv6.stream": "0"
+          },
+          "udp": {
+            "udp.srcport": "34340",
+            "udp.dstport": "33434",
+            "udp.port": [
+              "34340",
+              "33434"
+            ],
+            "udp.length": "31",
+            "udp.checksum": "0xfa44",
+            "udp.checksum.status": "2",
+            "udp.stream": "0",
+            "udp.payload": "72:6f:75:74:65:73:63:6f:70:65:20:69:63:6d:70:20:66:69:78:74:75:72:65"
+          },
+          "data": {
+            "data.data": "72:6f:75:74:65:73:63:6f:70:65:20:69:63:6d:70:20:66:69:78:74:75:72:65",
+            "data.len": "23"
+          }
+        }
+      }
+    }
+  }
+]

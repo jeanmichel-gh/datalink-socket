@@ -1,0 +1,2 @@
+IP6 fd00::10 > fd00:2::1: ICMP6, echo request, id 24409, seq 1, length 1460
+IP6 fd00::1 > fd00::10: ICMP6, packet too big, mtu 1400, length 1240

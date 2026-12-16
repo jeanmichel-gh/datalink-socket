@@ -1,0 +1,192 @@
+[
+  {
+    "_index": "packets-2026-12-16",
+    "_score": null,
+    "_source": {
+      "layers": {
+        "frame": {
+          "frame.encap_type": "1",
+          "frame.time": "2026-12-16T08:19:40.653688000Z",
+          "frame.time_utc": "2026-12-16T08:19:40.653688000Z",
+          "frame.time_epoch": "2026-12-16T08:19:40.653688000Z",
+          "frame.offset_shift": "0.000000000",
+          "frame.time_relative": "0.000000000",
+          "frame.number": "1",
+          "frame.len": "214",
+          "frame.cap_len": "214",
+          "frame.marked": "0",
+          "frame.ignored": "0",
+          "frame.protocols": "eth:ethertype:ip:icmp:ip:udp:data",
+          "frame.encoding": "0"
+        },
+        "eth": {
+          "eth.dst": "aa:04:fd:d4:9f:64",
+          "eth.dst_tree": {
+            "eth.dst_resolved": "aa:04:fd:d4:9f:64",
+            "eth.dst.oui": "11142397",
+            "eth.dst.lg": "1",
+            "eth.dst.ig": "0",
+            "eth.addr": "aa:04:fd:d4:9f:64",
+            "eth.addr_resolved": "aa:04:fd:d4:9f:64",
+            "eth.addr.oui": "11142397",
+            "eth.lg": "1",
+            "eth.ig": "0"
+          },
+          "eth.src": "76:cc:6d:2d:cd:1b",
+          "eth.src_tree": {
+            "eth.src_resolved": "76:cc:6d:2d:cd:1b",
+            "eth.src.oui": "7785581",
+            "eth.src.lg": "1",
+            "eth.src.ig": "0",
+            "eth.addr": "76:cc:6d:2d:cd:1b",
+            "eth.addr_resolved": "76:cc:6d:2d:cd:1b",
+            "eth.addr.oui": "7785581",
+            "eth.lg": "1",
+            "eth.ig": "0"
+          },
+          "eth.type": "0x0800",
+          "eth.stream": "0"
+        },
+        "ip": {
+          "ip.version": "4",
+          "ip.hdr_len": "20",
+          "ip.dsfield": "0xc0",
+          "ip.dsfield_tree": {
+            "ip.dsfield.dscp": "48",
+            "ip.dsfield.ecn": "0"
+          },
+          "ip.len": "200",
+          "ip.id": "0x77ae",
+          "ip.flags": "0x00",
+          "ip.flags_tree": {
+            "ip.flags.rb": "0",
+            "ip.flags.df": "0",
+            "ip.flags.mf": "0"
+          },
+          "ip.frag_offset": "0",
+          "ip.ttl": "63",
+          "ip.proto": "1",
+          "ip.checksum": "0xecbc",
+          "ip.checksum.status": "1",
+          "ip.checksum_calculated": "0xecbc",
+          "ip.src": "10.0.2.1",
+          "ip.addr": [
+            "10.0.2.1",
+            "10.0.0.10"
+          ],
+          "ip.src_host": "10.0.2.1",
+          "ip.host": [
+            "10.0.2.1",
+            "10.0.0.10"
+          ],
+          "ip.dst": "10.0.0.10",
+          "ip.dst_host": "10.0.0.10",
+          "ip.stream": "0"
+        },
+        "icmp": {
+          "icmp.type": "3",
+          "icmp.type_tree": {
+            "_ws.expert": {
+              "icmp.type.error": "",
+              "_ws.expert.message": "Type indicates an error",
+              "_ws.expert.severity": "4194304",
+              "_ws.expert.group": "50331648"
+            }
+          },
+          "icmp.code": "3",
+          "icmp.checksum": "0x1467",
+          "icmp.checksum.status": "1",
+          "icmp.unused": [
+            "00",
+            "00:00"
+          ],
+          "icmp.length": "32",
+          "icmp.length.original_datagram": "128",
+          "ip": {
+            "ip.version": "4",
+            "ip.hdr_len": "20",
+            "ip.dsfield": "0x00",
+            "ip.dsfield_tree": {
+              "ip.dsfield.dscp": "0",
+              "ip.dsfield.ecn": "0"
+            },
+            "ip.len": "51",
+            "ip.id": "0x79af",
+            "ip.flags": "0x02",
+            "ip.flags_tree": {
+              "ip.flags.rb": "0",
+              "ip.flags.df": "1",
+              "ip.flags.mf": "0"
+            },
+            "ip.frag_offset": "0",
+            "ip.ttl": "63",
+            "ip.proto": "17",
+            "ip.checksum": "0xac00",
+            "ip.checksum.status": "1",
+            "ip.checksum_calculated": "0xac00",
+            "ip.src": "10.0.0.10",
+            "ip.addr": [
+              "10.0.0.10",
+              "10.0.2.1"
+            ],
+            "ip.src_host": "10.0.0.10",
+            "ip.host": [
+              "10.0.0.10",
+              "10.0.2.1"
+            ],
+            "ip.dst": "10.0.2.1",
+            "ip.dst_host": "10.0.2.1",
+            "ip.stream": "0"
+          },
+          "udp": {
+            "udp.srcport": "33037",
+            "udp.dstport": "33434",
+            "udp.port": [
+              "33037",
+              "33434"
+            ],
+            "udp.length": "31",
+            "udp.checksum": "0x163b",
+            "udp.checksum.status": "2",
+            "udp.stream": "0",
+            "udp.payload": "72:6f:75:74:65:73:63:6f:70:65:20:69:63:6d:70:20:66:69:78:74:75:72:65"
+          },
+          "data": {
+            "data.data": "72:6f:75:74:65:73:63:6f:70:65:20:69:63:6d:70:20:66:69:78:74:75:72:65",
+            "data.len": "23"
+          },
+          "icmp.ext": {
+            "icmp.ext.version": "2",
+            "icmp.ext.res": "0x0000",
+            "icmp.ext.checksum": "0x88e6",
+            "icmp.ext.checksum.status": "1",
+            "Interface Information Object": {
+              "icmp.ext.length": "40",
+              "icmp.ext.class": "2",
+              "icmp.ext.ctype": "15",
+              "icmp.ext.ctype_tree": {
+                "icmp.int_info.role": "0",
+                "icmp.int_info.reserved": "0",
+                "icmp.int_info.ifindex": "1",
+                "icmp.int_info.ipaddr": "1",
+                "icmp.int_info.name_present": "1",
+                "icmp.int_info.mtu_present": "1"
+              },
+              "icmp.int_info.index": "2",
+              "IP Address Sub-Object": {
+                "icmp.int_info.afi": "1",
+                "icmp.reserved": "00:00",
+                "icmp.int_info.ipv4": "10.0.1.2"
+              },
+              "Interface Name Sub-Object": {
+                "icmp.int_info.name_length": "20",
+                "icmp.int_info.name": "e0"
+              },
+              "icmp.int_info.mtu": "1400"
+            }
+          }
+        }
+      }
+    }
+  }
+]

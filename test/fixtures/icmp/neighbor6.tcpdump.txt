@@ -1,0 +1,4 @@
+IP6 fd00::10 > ff02::1:ff00:1: ICMP6, neighbor solicitation, who has fd00::1, length 32
+IP6 fd00::1 > fd00::10: ICMP6, neighbor advertisement, tgt is fd00::1, length 32
+IP6 fd00::10 > fd00::1: ICMP6, echo request, id 28942, seq 1, length 64
+IP6 fd00::1 > fd00::10: ICMP6, echo reply, id 28942, seq 1, length 64
