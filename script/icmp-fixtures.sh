@@ -5,6 +5,7 @@
 # test/fixtures/icmp/, with tshark's reading of it beside it.
 #
 #   sudo script/icmp-fixtures.sh            # needs root, tcpdump and tshark
+#   sudo script/icmp-fixtures.sh fragments  # only the cases named
 #
 #   h1 ---- lan ---- r1 ==== r2      r1-r2: MTU 1400
 #            |
@@ -81,17 +82,23 @@ sleep 1
 
 udp() { x h1 python3 -c "import socket,sys; s=socket.socket(socket.AF_INET6 if ':' in sys.argv[1] else socket.AF_INET, socket.SOCK_DGRAM); s.sendto(b'routescope icmp fixture', (sys.argv[1], 33434))" "$1"; }
 
-# One case: a name, the filter, then the command run in h1.
+only=("$@")
+
+# One case: a name, the filter, then the command run in h1. Skipped when
+# cases are named and it is not one of them.
 case_() {
   local name=$1 filter=$2; shift 2
+  if ((${#only[@]})) && [[ " ${only[*]} " != *" $name "* ]]; then return; fi
   x h1 tcpdump -Z root -U -n -s 0 -i e0 -w "$out/$name.pcap" "$filter" 2>/dev/null &
   local pid=$!
   sleep 1
   "$@" >/dev/null 2>&1 || true
   sleep 1
   kill "$pid"; wait "$pid" 2>/dev/null || true
-  # tshark reads as the user who ran sudo: it warns against root.
-  sudo -u "${SUDO_USER:-root}" tshark -r - -T json --no-duplicate-keys -o ip.check_checksum:TRUE <"$out/$name.pcap" 2>/dev/null >"$out/$name.tshark.json"
+  # tshark reads as the user who ran sudo: it warns against root. It
+  # reads each fragment alone, as datalink-capture does, not reassembled.
+  sudo -u "${SUDO_USER:-root}" tshark -r - -T json --no-duplicate-keys -o ip.check_checksum:TRUE \
+    -o ip.defragment:FALSE -o ipv6.defragment:FALSE <"$out/$name.pcap" 2>/dev/null >"$out/$name.tshark.json"
   # tcpdump -n's line for each packet, without its time: the summary's words.
   tcpdump -n -r - <"$out/$name.pcap" 2>/dev/null | cut -d' ' -f2- >"$out/$name.tcpdump.txt"
   echo "$name: $(tcpdump -n -r "$out/$name.pcap" 2>/dev/null | wc -l) packets"
@@ -105,12 +112,20 @@ case_ port-unreachable    "$v4" udp 10.0.2.1
 case_ net-unreachable     "$v4" x h1 ping -c1 -W1 10.99.0.1
 case_ frag-needed         "$v4" x h1 ping -c1 -W1 -M do -s 1472 10.0.2.1
 case_ redirect            "$v4" x h1 ping -c1 -W1 10.50.0.1
+# A ping without DF across the MTU-1400 hop: r1 fragments the request
+# and r2 its reply, which h1 sees as two fragments, the second at offset
+# 1376 with no ICMP header.
+case_ fragments           "$v4" x h1 ping -c1 -W1 -M dont -s 1472 10.0.2.1
 case_ echo6               "$v6" x h1 ping -6 -c1 -W1 fd00:2::1
 case_ time-exceeded6      "$v6" x h1 ping -6 -c1 -W1 -t1 fd00:2::1
 case_ port-unreachable6   "$v6" udp fd00:2::1
 case_ no-route6           "$v6" x h1 ping -6 -c1 -W1 fd00:99::1
 case_ packet-too-big      "$v6" x h1 ping -6 -c1 -W1 -M do -s 1452 fd00:2::1
 case_ redirect6           'icmp6' x h1 ping -6 -c1 -W1 fd00:50::1
+# IPv6 routers do not fragment: h1 fragments its 1648-octet ping to r1,
+# and r1 its reply. libpcap's "icmp6" also matches a Fragment header
+# whose next header is 58, so the filter keeps all four.
+case_ fragments6          "$v6" x h1 ping -6 -c1 -W1 -s 1600 fd00::1
 x h1 ip neigh flush dev e0
 case_ neighbor6           'icmp6' x h1 ping -6 -c1 -W1 fd00::1
 

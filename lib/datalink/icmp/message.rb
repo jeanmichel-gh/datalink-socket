@@ -387,8 +387,12 @@ module Datalink
       "#{q[:ip].src} > #{q[:ip].dst}#{ports}"
     end
 
+    # A first fragment's checksum covers octets in the later fragments:
+    # not checked, as tshark leaves it unverified (to_capture's fragment:).
     def checksum_words
       sum = to_hash[:checksum]
+      return format("0x%04x (not checked: the message goes on in later fragments)", sum) if @context&.dig(:fragment)
+
       case checksum_ok?
       when nil then format("0x%04x (not checked: the IPv6 source and destination are needed)", sum)
       when true then format("0x%04x (correct)", sum)

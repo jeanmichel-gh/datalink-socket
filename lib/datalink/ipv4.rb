@@ -128,10 +128,17 @@ module Datalink
         Capture.field("destination", offset + 16, 4, @dst, @dst)
       ]
       kids << Capture.field("options", offset + MIN_HEADER, @options.bytesize, Codec.hex(@options)) unless @options.empty?
-      Capture.field("IPv4", offset, len, nil, "#{@src} > #{@dst}", children: kids)
+      Capture.field("IPv4", offset, len, nil, "#{@src} > #{@dst}#{fragment_words}", children: kids)
     end
 
     private
+
+    # ", fragment at 1376 octets" and ", more fragments" when it is one.
+    def fragment_words
+      return "" if first_fragment? && !mf?
+
+      ", fragment at #{@fragment_offset * 8} octets#{', more follow' if mf?}"
+    end
 
     def flag_words
       words = [("reserved" if (@flags & 0b100) != 0), ("DF" if df?), ("MF" if mf?)].compact

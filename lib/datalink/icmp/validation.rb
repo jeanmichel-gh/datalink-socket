@@ -178,6 +178,8 @@ module Datalink
         end
 
         def checksum(rule = :checksum)
+          return unavailable(rule, "a first fragment: the checksum covers octets in later fragments") if more_fragments?
+
           ok = @v6 ? @m.checksum_ok?(**addresses) : @m.checksum_ok?
           return unavailable(rule, "an ICMPv6 checksum needs the IPv6 source and destination (ip:)") if ok.nil?
 
@@ -185,6 +187,15 @@ module Datalink
         end
 
         def addresses = @ip ? { src: @ip.src, dst: @ip.dst } : {}
+
+        # Whether ip: says more fragments follow (RFC 791's MF, RFC 8200's M).
+        def more_fragments?
+          case @ip
+          when IPv4 then @ip.mf?
+          when IPv6 then @ip.fragment&.dig(:more) == true
+          else false
+          end
+        end
 
         def computed = @v6 ? @m.computed_checksum(**addresses).to_i : @m.computed_checksum
 

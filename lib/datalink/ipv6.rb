@@ -85,6 +85,18 @@ module Datalink
       walk(@next_header, @payload)
     end
 
+    # The Fragment header the chain meets, nil when it meets none (RFC 8200
+    # section 4.5): what it carries, its offset in octets, whether more
+    # fragments follow, and where it sits in the payload.
+    #
+    #   { next_header: 58, offset: 1448, more: false, id: 0xdb390d96, at: 0 }
+    def fragment
+      at = chain[:headers].find { _1[0] == FRAGMENT }&.at(1) or return nil
+      v = @payload.byteslice(at + 2, 2).unpack1("n")
+      { next_header: @payload.getbyte(at), offset: (v >> 3) * 8, more: v.odd?,
+        id: @payload.byteslice(at + 4, 4).unpack1("N"), at: at }
+    end
+
     def protocol_name(type = @next_header) = PROTOCOLS.fetch(type, "next header #{type}")
 
     def to_s = "IP6 #{@src} > #{@dst}"
@@ -111,15 +123,19 @@ module Datalink
         o = offset + HEADER + at
         b = @payload.byteslice(at, len)
         kids = [Capture.field("next header", o, 1, b.getbyte(0), "#{b.getbyte(0)} #{protocol_name(b.getbyte(0))}")]
+        show = nil
         if type == FRAGMENT
           v = b.byteslice(2, 2).unpack1("n")
+          id = b.byteslice(4, 4).unpack1("N")
+          kids << Capture.field("reserved", o + 1, 1, b.getbyte(1), b.getbyte(1).to_s)
           kids << Capture.field("fragment offset", o + 2, 2, v >> 3, "#{(v >> 3) * 8} octets#{', more' if v.odd?}")
-          kids << Capture.field("identification", o + 4, 4, b.byteslice(4, 4).unpack1("N"))
+          kids << Capture.field("identification", o + 4, 4, id, format("0x%08x", id))
+          show = "at #{(v >> 3) * 8} octets#{', more follow' if v.odd?}"
         else
           kids << Capture.field("length", o + 1, 1, b.getbyte(1), "#{len} octets")
           kids << Capture.field("data", o + 2, len - 2, Codec.hex(b.byteslice(2..))) if len > 2
         end
-        Capture.field(EXTENSIONS.fetch(type), o, len, nil, nil, children: kids)
+        Capture.field(EXTENSIONS.fetch(type), o, len, nil, show, children: kids)
       end
     end
 
