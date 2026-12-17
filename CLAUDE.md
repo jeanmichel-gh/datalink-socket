@@ -139,13 +139,46 @@ reshapes one breaks it, so change them only on purpose and in step.
 
 ## Rules for agents
 
-- Work on a branch named `claude/<short-topic>`. Never push to master.
-- One topic per PR, small diffs.
-- Run the full unit suite before opening a PR. All tests must pass.
-- New behavior needs a test. A bug fix needs a test that failed before it.
-- Design spec first: non-trivial work gets a design in
-  `docs/design/<topic>.md`, approved before any code.
-- Write in plain, short sentences.
+The same rules hold in every protocol repository, word for word. What
+this repository adds follows them.
+
+- Work on a branch named `claude/<short-topic>`. Never push to master,
+  nor to a long `develop-` branch.
+- Do not stack a pull request on another one's branch.
+- One topic per pull request. Small diffs.
+- Run the full unit suite before opening a pull request. All tests
+  must pass.
+- New behaviour needs a test. A fix needs a test that failed before it.
+  **Check that the proof proved something:** break the code on
+  purpose and see the test fail. Commit before you break it.
+- Nothing is merged without the owner's explicit word.
+- Larger work starts with a design in `docs/design/<topic>.md`, here
+  or in routescope's, approved by the owner before any code.
+- Update a branch by rebasing on the branch its pull request goes
+  into, and pushing with `--force-with-lease`. Do not merge that
+  branch into it.
+- Cite the RFC section in a comment when you write wire format logic.
+  Open the RFC and check the section against its text. Never cite from
+  memory. The RFCs are in routescope's `specs/rfc/`, with their errata
+  in `specs/errata/`.
+- Measure rather than recall: counts, timings, what a router sends,
+  what tcpdump prints. If a command can print it, do not write it from
+  memory.
+- Work out what the code was built to do before concluding it is
+  wrong. Say "I do not know why this is like this" until you know.
+- Do not delete or weaken a test to make a change pass.
+- If you find a bug you are not fixing, list it in the pull request.
+- Edit this file with the `Edit` tool, one passage at a time. A script
+  that rewrote several passages at once corrupted bgp4r's (bgp4r
+  #188); a scripted edit must check its result, not only its match.
+- A plan that spans sessions goes in this file, under "Where the work
+  is going", as phases with their status.
+- Keep this file true in the pull request that makes it false.
+- Nothing about routescope's cloud plans goes in this repository: not
+  its documents, this file, branches, commits or pull requests. It is
+  public.
+- Write in plain, short sentences: code comments, documents, pull
+  requests.
 
 ## Sharing ospflab with other sessions
 
@@ -155,18 +188,21 @@ lab, stopping a gate halfway, editing a lab's files. The reasons are in
 routescope's `docs/design/shared-vm.md` (approved 2026-11-22).
 
 1. **An image tagged `:latest` is master.** `~/routescope/tools/vm-update.sh`
-   builds it from master; an image vm-update does not build (`vtep4r`
-   today) is built from its checkout in `~` on master. To run a branch or
+   builds it from master, `vtep4r` included. To run a branch or
    a commit, build it under its own tag, `NAME:SHORTSHA`, with
    `~/routescope/tools/vm-build REPO REF --for PURPOSE`, and remove it with
    `--rm` when its runs are done (routescope `docs/vm-build.md`). Never
    build `NAME:latest` from a branch.
 2. **The checkouts in `~` stay on main or master.** vm-update pulls them.
-   Branch work happens in worktrees, never in `~/REPO`.
+   Branch work happens in worktrees, never in `~/REPO`. Leave no change
+   or untracked file there: every image built from that checkout is then
+   marked edited, and a bundle's manifest says `+edited` (routescope #564).
 3. **Do not edit `~/labs`.** To run a lab on another image or with other
    files, `routescope-labs fork LAB NAME` copies it to `~/labs/local/NAME`
    under a lab name of its own, so its containers do not collide with the
-   original's. Edit the copy, and `routescope-labs retire NAME` when done.
+   original's. A compose lab's fork shares the one compose project, so it
+   starts only when no other compose lab runs. Edit the copy, and
+   `routescope-labs retire NAME` when done.
 4. **Take the VM's lock around what disturbs others**,
    `~/routescope/tools/vm-lock` (routescope `docs/vm-lock.md`):
    - `exclusive` to restart Docker or routescope, or to stop or redeploy
@@ -183,3 +219,4 @@ routescope's `docs/design/shared-vm.md` (approved 2026-11-22).
 6. **A lab run outside routescope** (one only on a branch, deployed by
    hand) is named in `~/vm-changes.md`, with the folder it came from.
 7. **Each entry in `~/vm-changes.md` names the session** that made it.
+
