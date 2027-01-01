@@ -21,7 +21,7 @@ FROM ruby:3.3-slim AS tools
 
 LABEL org.opencontainers.image.source="https://github.com/jeanmichel-gh/datalink-socket" \
       org.opencontainers.image.description="Layer-2 Ethernet toolkit: datalink socket, ARP/RARP, spoof/MITM CLIs" \
-      org.opencontainers.image.licenses="Ruby"
+      org.opencontainers.image.licenses="BSD-2-Clause"
 
 WORKDIR /src
 COPY . .

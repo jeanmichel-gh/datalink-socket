@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+- The license is BSD 2-Clause alone. It was Ruby's terms, which offered
+  BSD 2-Clause or Ruby's own conditions.
+
 ### Added
 - `Datalink::ICMP` and `ICMP6`: RFC 792 and RFC 4443, with RFC 4884's
   extension structure, RFC 4950's label stack, RFC 5837's interface
