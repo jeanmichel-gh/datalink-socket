@@ -17,7 +17,7 @@ Gem::Specification.new do |spec|
     loopback and pcap-file backends let the whole stack run in tests.
   DESC
   spec.homepage = "https://github.com/jeanmichel-gh/datalink-socket"
-  spec.license = "Ruby"
+  spec.license = "BSD-2-Clause"
   spec.required_ruby_version = ">= 3.1"
 
   spec.metadata["source_code_uri"] = spec.homepage

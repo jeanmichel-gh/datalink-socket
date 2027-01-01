@@ -324,4 +324,4 @@ on every push, plus the live socket smoke test.
 
 ## License
 
-Same terms as Ruby. See `LICENSE`.
+BSD 2-Clause. See `LICENSE`.
